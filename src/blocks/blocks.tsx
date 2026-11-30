@@ -322,9 +322,15 @@ function Split({ at, p }: BP) {
   )
 }
 
-function Band({ at }: BP) {
+function Band({ at, p }: BP) {
+  const ed = useEdit()
   return (
-    <section className="band">
+    <section className={`band ${p.img ? 'band--img' : ''}`}>
+      {(p.img || (ed && p.img !== undefined)) && (
+        <div className="band__bg" aria-hidden="true">
+          <Im at={`${at}.img`} sizes="100vw" />
+        </div>
+      )}
       <Reveal className="band__inner wrap">
         <E at={`${at}.kicker`} as="p" className="kicker" />
         <E at={`${at}.text`} as="p" className="band__text" />
@@ -737,10 +743,15 @@ function FormBlock({ at, p }: BP) {
         {p.email === 'all' && (
           <>
             <ul className="mails">
-              {MAIL_LABELS.map(([k, label]) => (
-                <li key={k}>
-                  <span>{t(label, l)}</span>
-                  <a href={`mailto:${S.event.emails[k]}`}>{S.event.emails[k]}</a>
+              {/* ten sam adres dla kilku spraw = jeden wiersz z połączonymi etykietami */}
+              {[...new Set(MAIL_LABELS.map(([k]) => S.event.emails[k]).filter(Boolean))].map((mail) => (
+                <li key={mail}>
+                  <span>
+                    {MAIL_LABELS.filter(([k]) => S.event.emails[k] === mail)
+                      .map(([, label]) => t(label, l))
+                      .join(' · ')}
+                  </span>
+                  <a href={`mailto:${mail}`}>{mail}</a>
                 </li>
               ))}
             </ul>
@@ -1239,6 +1250,50 @@ function Posters({ at, p }: BP) {
   )
 }
 
+
+/** Baner w stylu grafik kampanii, złożony z tekstu (ostry na każdym ekranie) i jednego zdjęcia po prawej. */
+function CtaBanner({ at, p }: BP) {
+  const l = useLocale()
+  const ed = useEdit()
+  const ev = S.event
+  if (!has(p.headline, l) && !ed) return null
+  return (
+    <section className="cta wrap">
+      <Reveal className={`cta__in ${p.dark ? 'cta__in--dark' : ''} ${p.img ? '' : 'cta__in--noimg'}`}>
+        <div className="cta__copy">
+          <p className="cta__brand">
+            <span className="ohmark">
+              oh<b>!</b>targi.pl
+            </span>
+            <span className="cta__ev">
+              {ev.brand} <i aria-hidden="true">•</i> {ev.edition}
+            </span>
+          </p>
+          <span className="rule" aria-hidden="true" />
+          <E at={`${at}.headline`} as="h2" className="cta__h" />
+          <E at={`${at}.text`} as="p" className="cta__x" />
+          <div className="cta__btns">
+            <BtnE at={`${at}.btn`} variant="pink" className="btn--lg" />
+            <MoreE at={`${at}.more`} />
+          </div>
+          <p className="cta__meta">
+            <span>{t(ev.dates, l)}</span>
+            <i aria-hidden="true" />
+            <span>
+              {ev.venue}, {t(ev.city, l)}
+            </span>
+          </p>
+        </div>
+        {(p.img || ed) && (
+          <div className="cta__media">
+            <Im at={`${at}.img`} sizes="(max-width: 800px) 100vw, 45vw" alt={p.imgAlt || ''} />
+          </div>
+        )}
+      </Reveal>
+    </section>
+  )
+}
+
 /** Rejestr bloków: typ → komponent. Opisy pól do panelu są w src/admin/schema.ts. */
 export const BLOCKS: Record<string, ComponentType<BP>> = {
   hero: Hero,
@@ -1277,4 +1332,5 @@ export const BLOCKS: Record<string, ComponentType<BP>> = {
   highlights: Highlights,
   logoRun: LogoRunBlock,
   posters: Posters,
+  cta: CtaBanner,
 }

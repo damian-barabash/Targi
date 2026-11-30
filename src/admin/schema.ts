@@ -80,8 +80,8 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   },
   band: {
     label: 'Pas z hasłem', group: 'Podstawowe', icon: 'band', desc: 'Pas na całą szerokość: hasło i dwa przyciski',
-    fields: [{ name: 'kicker', label: 'Nadtytuł', type: 't' }, { name: 'text', label: 'Hasło', type: 'tarea' }, btn('btn1', 'Przycisk 1'), btn('btn2', 'Przycisk 2')],
-    make: () => ({ kicker: T0(), text: TT('Hasło, które zostaje w głowie.', 'A line that sticks.'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: T0(), link: '' } }),
+    fields: [{ name: 'kicker', label: 'Nadtytuł', type: 't' }, { name: 'text', label: 'Hasło', type: 'tarea' }, { name: 'img', label: 'Zdjęcie w tle (opcjonalnie)', type: 'img', help: 'Zdjęcie zostanie przyciemnione, żeby hasło było czytelne.' }, btn('btn1', 'Przycisk 1'), btn('btn2', 'Przycisk 2')],
+    make: () => ({ kicker: T0(), img: 'brushes-dark', text: TT('Hasło, które zostaje w głowie.', 'A line that sticks.'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: T0(), link: '' } }),
   },
   photoStrip: {
     label: 'Pas ze zdjęciem', group: 'Podstawowe', icon: 'image', desc: 'Wąskie zdjęcie na całą szerokość',
@@ -266,6 +266,17 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       { name: 'speed', label: 'Prędkość (sekundy na okrążenie)', type: 'num', half: true },
     ],
     make: () => ({ kicker: TT('Partnerzy i patroni', 'Partners and patrons'), tone: 'mono', speed: 40 }),
+  },
+  cta: {
+    label: 'Baner marki', group: 'Podstawowe', icon: 'band', desc: 'Baner jak grafika kampanii: hasło z różowym słowem, przycisk, data i jedno zdjęcie po prawej',
+    fields: [
+      { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* = różowa kursywa, np. Zarezerwuj *ten weekend*.' },
+      { name: 'text', label: 'Krótki opis (opcjonalnie)', type: 't' },
+      btn('btn', 'Przycisk'), btn('more', 'Link tekstowy (opcjonalnie)'),
+      { name: 'img', label: 'Zdjęcie po prawej', type: 'img', half: true }, { name: 'imgAlt', label: 'Opis zdjęcia (alt)', type: 'str', half: true },
+      { name: 'dark', label: 'Ciemne tło (czekolada)', type: 'bool' },
+    ],
+    make: () => ({ headline: TT('Zarezerwuj *ten weekend*', 'Save *the weekend*'), text: T0(), btn: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, more: { label: T0(), link: '' }, img: 'brush-powder', imgAlt: '', dark: false }),
   },
   posters: {
     label: 'Karty w stylu marki', group: 'Treść', icon: 'cards', desc: 'Plakaty jak grafiki kampanii: kursywa z różowym słowem, przycisk, bez zdjęć (opcjonalnie zdjęcie w tle)',

@@ -425,12 +425,12 @@ export const DEFAULT: SiteData = {
     address: 'Jasionka 953, 36-002 Jasionka',
     organizer: 'Fundacja Wielkie Serce dla Dzieci',
     emails: {
-      kontakt: 'kontakt@targibeautyhair.pl',
-      wystawcy: 'wystawcy@targibeautyhair.pl',
-      bilety: 'bilety@targibeautyhair.pl',
-      partnerzy: 'partnerzy@targibeautyhair.pl',
-      media: 'media@targibeautyhair.pl',
-      vip: 'vip@targibeautyhair.pl',
+      kontakt: 'karina@ohtargi.pl',
+      wystawcy: 'patrycja@ohtargi.pl',
+      bilety: 'karina@ohtargi.pl',
+      partnerzy: 'patrycja@ohtargi.pl',
+      media: 'karina@ohtargi.pl',
+      vip: 'karina@ohtargi.pl',
     },
   },
   stats: [

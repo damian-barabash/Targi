@@ -61,7 +61,7 @@ export default function NotifySettings() {
       .maybeSingle()
       .then(({ data, error }) => {
         if (error) return fail(error)
-        const v = { ticket: [], lead: [], newsletter: [], welcome: true, replyTo: 'kontakt@ohtargi.pl', ...(data?.value ?? {}) } as N
+        const v = { ticket: [], lead: [], newsletter: [], welcome: true, replyTo: 'karina@ohtargi.pl', ...(data?.value ?? {}) } as N
         setN(v)
         setSaved(JSON.stringify(v))
       })

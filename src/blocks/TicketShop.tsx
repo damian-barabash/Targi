@@ -1,6 +1,6 @@
 // Konfigurator biletu + koszyk (na razie tylko front — płatność i bilety QR dojdą z backendem).
 // Rodzaje biletów, ceny, dni i catering pochodzą z treści (panel → Bilety).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { t, ui } from '../i18n'
 import { S } from '../content/site'
 import { price } from '../lib/format'
@@ -44,6 +44,16 @@ export default function TicketShop({ at, p }: BP) {
   const [cart, setCart] = useState<CartLine[]>([])
   const [ready, setReady] = useState(false)
   const [notice, setNotice] = useState(false)
+  // telefon: przyklejony pasek z sumą, dopóki koszyk nie jest na ekranie
+  const sumRef = useRef<HTMLElement>(null)
+  const [sumSeen, setSumSeen] = useState(false)
+  useEffect(() => {
+    const el = sumRef.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([e]) => setSumSeen(e.isIntersecting), { rootMargin: '0px 0px -80px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   useEffect(() => {
     setCart(loadCart())
@@ -210,7 +220,7 @@ export default function TicketShop({ at, p }: BP) {
         </div>
 
         {/* KOSZYK */}
-        <aside className="buy__sum">
+        <aside className="buy__sum" id="koszyk" ref={sumRef}>
           <div className="sum">
             <p className="sum__k">
               {pl ? 'Koszyk' : 'Basket'} {count > 0 && `· ${count}`}
@@ -233,7 +243,7 @@ export default function TicketShop({ at, p }: BP) {
                   </span>
                 </li>
               ))}
-              {!cart.length && <li className="sum__empty">{pl ? 'Koszyk jest pusty — skonfiguruj bilet obok.' : 'Your basket is empty — configure a ticket.'}</li>}
+              {!cart.length && <li className="sum__empty">{pl ? 'Koszyk jest pusty — wybierz bilet i kliknij „Dodaj do koszyka”.' : 'Your basket is empty — configure a ticket.'}</li>}
             </ul>
             <label className="field sum__promo">
               <span className="field__label">{pl ? 'Kod rabatowy' : 'Promo code'}</span>
@@ -255,6 +265,19 @@ export default function TicketShop({ at, p }: BP) {
           </div>
         </aside>
       </div>
+      {count > 0 && !sumSeen && (
+        <div className="paybar" role="region" aria-label={pl ? 'Koszyk' : 'Basket'}>
+          <p className="paybar__sum" aria-live="polite">
+            <span>
+              {pl ? 'W koszyku' : 'In basket'}: {count}
+            </span>
+            <strong>{price(total, l)}</strong>
+          </p>
+          <a className="btn btn--pink" href="#koszyk">
+            <span>{pl ? 'Zobacz koszyk' : 'View basket'}</span>
+          </a>
+        </div>
+      )}
     </section>
   )
 }

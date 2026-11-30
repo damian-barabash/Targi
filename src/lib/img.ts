@@ -33,6 +33,11 @@ export function imgSet(ref: string, wide = false): string | undefined {
 
 /** Punkty kadru wbudowanych zdjęć (x %, y %). */
 const BUILTIN_FOCUS: Record<string, [number, number]> = {
+  'harry-cut': [55, 25],
+  'brush-powder': [60, 60],
+  'hands-brushes': [45, 40],
+  'a-mascara': [60, 40],
+  'a-polish': [70, 50],
   'z-hair': [50, 30],
   'z-makeup': [45, 35],
   'z-nails': [50, 50],

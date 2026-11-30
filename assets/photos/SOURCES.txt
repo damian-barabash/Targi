@@ -33,3 +33,11 @@ z-makeup pexels 7510154 https://www.pexels.com/photo/7510154/
 z-nails pexels 22668324 https://www.pexels.com/photo/22668324/
 z-cosmetology pexels 19242406 https://www.pexels.com/photo/19242406/
 z-barber pexels 3998417 https://www.pexels.com/photo/3998417/
+a-mascara pexels 3762664 https://www.pexels.com/photo/3762664/
+a-polish pexels 791157 https://www.pexels.com/photo/791157/
+a-serum pexels 6800938 https://www.pexels.com/photo/6800938/
+a-barber pexels 13809242 https://www.pexels.com/photo/13809242/
+a-smear pexels 6689399 https://www.pexels.com/photo/6689399/
+a-brushes pexels 7256160 https://www.pexels.com/photo/7256160/
+a-powder pexels 4620838 https://www.pexels.com/photo/4620838/
+a-bottle pexels 7796813 https://www.pexels.com/photo/7796813/
