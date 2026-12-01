@@ -129,9 +129,11 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* będzie wyróżnione kolorem, np. Spotkajmy się *w Rzeszowie*.' },
       { name: 'img', label: 'Zdjęcie po prawej', type: 'img', help: 'Np. ambasador. Asystent sam ustawi kadr na twarz.' },
       { name: 'imgAlt', label: 'Opis zdjęcia (alt)', type: 'str' },
+      { name: 'imgCaption', label: 'Podpis pod zdjęciem', type: 't', half: true, help: 'Np. Ambasador OH Targi.' },
+      { name: 'imgName', label: 'Imię i nazwisko na zdjęciu', type: 't', half: true },
       btn('btn1', 'Przycisk główny'), btn('btn2', 'Drugi przycisk'), { name: 'countdownLabel', label: 'Podpis odliczania', type: 't' },
     ],
-    make: () => ({ headline: TT('Spotkajmy się *w Rzeszowie*', 'See you *in Rzeszów*'), img: '', imgAlt: '', countdownLabel: TT('Do otwarcia', 'Opens in'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: TT('Zostań wystawcą', 'Become an exhibitor'), link: 'page:exhibit' } }),
+    make: () => ({ headline: TT('Spotkajmy się *w Rzeszowie*', 'See you *in Rzeszów*'), img: 'hj-black', imgAlt: 'Harry Jefferson', imgCaption: TT('Ambasador OH Targi', 'OH Targi ambassador'), imgName: TT('Harry Jefferson', 'Harry Jefferson'), countdownLabel: TT('Do otwarcia', 'Opens in'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: TT('Zostań wystawcą', 'Become an exhibitor'), link: 'page:exhibit' } }),
   },
   tickets: {
     label: 'Bilety — karty', group: 'Targi', icon: 'ticket', desc: 'Karty biletów z cenami', source: { label: 'Ceny i rodzaje edytujesz w „Bilety”', to: 'c/tickets' },
@@ -222,7 +224,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
         ],
       },
     ],
-    make: () => ({ items: [{ img: 'kv-spotkajmy', imgMobile: 'kv-ambasador', link: 'page:tickets', alt: TT('Spotkajmy się w Rzeszowie — Beauty & Hair Expo, 19–20 lutego 2028', 'See you in Rzeszów — Beauty & Hair Expo, 19–20 February 2028') }] }),
+    make: () => ({ items: [{ img: 'kv-spotkajmy-hj', imgMobile: 'kv-ambasador-hj', link: 'page:tickets', alt: TT('Spotkajmy się w Rzeszowie — Beauty & Hair Expo, 19–20 lutego 2028', 'See you in Rzeszów — Beauty & Hair Expo, 19–20 February 2028') }] }),
   },
   marquee: {
     label: 'Ruchome napisy', group: 'Podstawowe', icon: 'band', desc: 'Przesuwające się hasła na tle zdjęcia (np. ambasador)',
@@ -257,7 +259,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       networks: [
         { name: 'Instagram', handle: '@ohtargi', url: 'https://instagram.com/', posts: [
           { img: 'kv-zarezerwuj', link: '', caption: TT('Zarezerwuj ten weekend', 'Save the weekend') },
-          { img: 'kv-ambasador', link: '', caption: TT('Poznaj ambasadora targów', 'Meet our ambassador') },
+          { img: 'kv-ambasador-hj', link: '', caption: TT('Poznaj ambasadora targów', 'Meet our ambassador') },
           { img: 'kv-stoisko', link: '', caption: TT('Twoja marka na Beauty & Hair Expo', 'Your brand at Beauty & Hair Expo') },
           { img: 'hj-white', link: '', caption: TT('Dołącz do nas', 'Join us') },
         ] },
@@ -281,9 +283,19 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       { name: 'text', label: 'Krótki opis (opcjonalnie)', type: 't' },
       btn('btn', 'Przycisk'), btn('more', 'Link tekstowy (opcjonalnie)'),
       { name: 'img', label: 'Zdjęcie po prawej', type: 'img', half: true }, { name: 'imgAlt', label: 'Opis zdjęcia (alt)', type: 'str', half: true },
-      { name: 'dark', label: 'Czarny atłas zamiast bordowego', type: 'bool' },
+      { name: 'dark', label: 'Ciemne tło (czarne)', type: 'bool' },
     ],
     make: () => ({ headline: TT('Zarezerwuj *ten weekend*', 'Save *the weekend*'), text: T0(), btn: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, more: { label: T0(), link: '' }, img: 'kvc-brush-trio', imgAlt: '', dark: false }),
+  },
+  video: {
+    label: 'Wideo', group: 'Podstawowe', icon: 'image', desc: 'Krótki film bez dźwięku, odtwarzany w pętli (np. ambasador na scenie)',
+    fields: [
+      ...HEAD,
+      { name: 'src', label: 'Plik wideo (MP4)', type: 'str', help: 'Ścieżka do pliku na stronie, np. video/harry-stage.mp4. Najlepiej 10–20 s, bez dźwięku, do 5 MB.' },
+      { name: 'poster', label: 'Kadr zastępczy', type: 'img', help: 'Pokazywany przed wczytaniem filmu i przy ograniczonym ruchu.' },
+      { name: 'caption', label: 'Podpis pod filmem', type: 't' },
+    ],
+    make: () => ({ title: TT('Na scenie', 'On stage'), eyebrow: TT('Harry Jefferson na żywo', 'Harry Jefferson live'), text: T0(), src: 'video/harry-stage.mp4', poster: 'reel-poster', caption: T0() }),
   },
   posters: {
     label: 'Karty w stylu marki', group: 'Treść', icon: 'cards', desc: 'Plakaty jak grafiki kampanii: bordo i krem, przycisk, zdjęcie w tle',

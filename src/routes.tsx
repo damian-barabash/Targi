@@ -34,13 +34,14 @@ function RouteError() {
 
 type Page = { path: (l: Locale) => string; el: ReactElement; plain?: boolean; dark?: boolean }
 
-/** Strona zaczyna się bordowym nagłówkiem → menu na górze ma jasne litery. */
-const darkTop = (id: string) => S.pages.find((p) => p.id === id)?.blocks.find((b) => !b.hidden)?.type === 'pageHero'
+/** Dawniej: bordowy nagłówek podstrony → jasne litery menu. */
+// v7: nagłówki podstron są jasne — jasny pasek menu wszędzie
+const darkTop = (_id: string) => false
 
 // Strony z panelu (systemowe i własne) + szablony stref i wpisów.
 const pages: Page[] = [
   ...S.pages.map((p): Page => ({ path: (l) => pageHref(l, p.id), el: <PageView id={p.id} />, plain: p.plain, dark: darkTop(p.id) })),
-  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} />, dark: true })),
+  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} />, dark: false })),
   ...S.posts.map((p, i): Page | null => (p.draft ? null : { path: (l) => postHref(l, p), el: <PostPage index={i} />, plain: true })).filter((x): x is Page => !!x),
 ]
 

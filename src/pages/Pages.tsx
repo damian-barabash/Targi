@@ -28,7 +28,7 @@ export function ZonePage({ index }: { index: number }) {
   return (
     <>
       <Seo title={t(zone.name, l)} description={t(zone.lead, l)} image={zone.img} />
-      <section className="phero6 on-dark">
+      <section className="phero6">
         <div className="phero6__in wrap">
           <div className="phero6__copy">
             <p className="phero6__ed">

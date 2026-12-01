@@ -2,7 +2,7 @@ import { RT, S } from '../content/site'
 
 const BASE = import.meta.env.BASE_URL
 /** Starsze zdjęcia z niestandardowymi szerokościami. */
-const LEGACY_WIDE: Record<string, number[]> = { 'strip-show': [800, 1400, 2800], 'kv-spotkajmy': [800, 1600, 2800], 'kv-partner': [800, 1600, 2800], 'kv-wystawca': [800, 1600, 2800] }
+const LEGACY_WIDE: Record<string, number[]> = { 'strip-show': [800, 1400, 2800], 'kv-spotkajmy': [800, 1600, 2800], 'kv-partner': [800, 1600, 2800], 'kv-wystawca': [800, 1600, 2800], 'kv-spotkajmy-hj': [800, 1600, 2800] }
 
 /** ref: nazwa z public/img, "media:<id>" z biblioteki mediów albo pełny adres. */
 export function imgSrc(ref: string, w = 1600): string {
@@ -34,6 +34,16 @@ export function imgSet(ref: string, wide = false): string | undefined {
 /** Punkty kadru wbudowanych zdjęć (x %, y %). */
 const BUILTIN_FOCUS: Record<string, [number, number]> = {
   'kvc-harry': [50, 30],
+  'kvc-harry-hj': [55, 25],
+  'hj-black': [50, 22],
+  'hj-stage': [55, 30],
+  'hj-backstage': [45, 30],
+  'hj-lashes': [55, 35],
+  'hj-motion': [50, 30],
+  'ev-crowd': [50, 45],
+  'ev-stage': [60, 50],
+  'ev-show': [55, 45],
+  'reel-poster': [50, 50],
   'kvc-brush-trio': [45, 40],
   'kvc-brush-top': [50, 60],
   'hj-arms': [50, 20],
@@ -65,6 +75,8 @@ const BUILTIN_AR: Record<string, number> = {
   'kv-wystawca': 2000 / 667,
   'kv-zarezerwuj': 1122 / 1402,
   'kv-ambasador': 1122 / 1402,
+  'kv-spotkajmy-hj': 2800 / 934,
+  'kv-ambasador-hj': 1600 / 2000,
   'kv-stoisko': 1122 / 1402,
 }
 export const builtinAr = (ref: string) => BUILTIN_AR[ref] ?? 0

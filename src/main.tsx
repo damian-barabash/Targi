@@ -4,6 +4,7 @@ import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/archivo/wdth-italic.css'
 import './styles/global.css'
 import './styles/theme.css'
+import './styles/light.css'
 import { routes } from './routes'
 
 export const createRoot = ViteReactSSG({

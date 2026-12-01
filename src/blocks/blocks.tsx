@@ -11,7 +11,7 @@ import { link, pageHref, postHref, zoneHref } from '../lib/link'
 import { AdSlot, Arrow, BannerSlot, Btn, Countdown, Img, More, Reveal, bannersFor, useLocale } from '../components/ui'
 import { LeadForm, NewsletterForm, leadFields, type LeadKind } from '../components/forms'
 import { E, Im, Paras, rich, useEdit } from './edit'
-import { builtinAr, imgMeta, imgSet } from '../lib/img'
+import { builtinAr, imgMeta, imgSet, imgSrc } from '../lib/img'
 import TicketShop from './TicketShop'
 
 export type BP = { at: string; p: Record<string, any> }
@@ -161,9 +161,17 @@ function Hero({ at, p }: BP) {
           </p>
         </div>
         {(p.img || ed) && (
-          <div className="hero3__media">
-            <Im at={`${at}.img`} eager sizes="(max-width: 800px) 100vw, 50vw" alt={p.imgAlt || ''} />
-          </div>
+          <figure className="hero3__media">
+            <span className="hero3__photo">
+              <Im at={`${at}.img`} eager sizes="(max-width: 860px) 92vw, 46vw" alt={p.imgAlt || ''} />
+            </span>
+            {(has(p.imgCaption, l) || has(p.imgName, l) || ed) && (
+              <figcaption className="hero3__cap">
+                <E at={`${at}.imgCaption`} className="hero3__cap-k" />
+                <E at={`${at}.imgName`} className="hero3__cap-n" />
+              </figcaption>
+            )}
+          </figure>
         )}
       </div>
       <div className="hero3__count wrap">
@@ -286,7 +294,7 @@ function Faces({ at, p }: BP) {
         <Head at={at} p={p} />
       </div>
       {amb.map(({ f, i }) => (
-        <div key={i} className="amb on-dark">
+        <div key={i} className="amb">
           <div className="amb__in wrap">
             <Reveal className="amb__media">
               <Im at={`faces.${i}.img`} sizes="(max-width: 860px) 90vw, 40vw" alt={f.name} />
@@ -441,9 +449,28 @@ function Zones({ at, p }: BP) {
         {S.zones.map((z, i) => {
           const name = t(z.name, l)
           const word = name.replace(/^(Strefa|Zone)\s+/i, '').replace(/\s+(Zone|Strefa)$/i, '')
+          if (z.img)
+            return (
+              <Reveal key={z.short} delay={i * 50}>
+                <Link to={zoneHref(l, z)} className="zcard">
+                  <span className="zcard__media">
+                    <Im at={`zones.${i}.img`} sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 20vw" alt={name} />
+                  </span>
+                  <span className="zcard__k">
+                    {l === 'pl' ? 'Strefa' : 'Zone'} <span>{String(i + 1).padStart(2, '0')}</span>
+                  </span>
+                  <span className={`zcard__name ${word.length > 8 ? 'zcard__name--long' : ''}`}>{word}</span>
+                  {z.partner && (
+                    <span className="zcard__meta">
+                      {l === 'pl' ? 'partner strefy' : 'zone partner'} <b>{z.partner}</b>
+                    </span>
+                  )}
+                </Link>
+              </Reveal>
+            )
           return (
             <Reveal key={z.short} delay={i * 50}>
-              <Link to={zoneHref(l, z)} className={`zone ${z.img ? 'zone--img' : 'zone--type'} ${i % 2 ? 'zone--dark' : ''}`}>
+              <Link to={zoneHref(l, z)} className={`zone zone--type ${i % 2 ? 'zone--dark' : ''}`}>
                 {z.img && (
                   <span className="zone__media">
                     <Im at={`zones.${i}.img`} sizes="(max-width: 800px) 50vw, 20vw" alt={name} />
@@ -698,7 +725,7 @@ function PageHero({ at, p }: BP) {
   const ev = S.event
   const fb = fallbackImg(String(p.title?.pl ?? at))
   return (
-    <section className="phero6 on-dark">
+    <section className="phero6">
       <div className="phero6__in wrap">
         <div className="phero6__copy">
           <p className="phero6__ed">
@@ -711,7 +738,7 @@ function PageHero({ at, p }: BP) {
           {(has(p.lead, l) || ed) && <E at={`${at}.lead`} as="p" className="phero6__lead" />}
           {(has(p.btn?.label, l) || (ed && p.btn)) && (
             <div className="phero__actions">
-              <BtnE at={`${at}.btn`} variant="light" />
+              <BtnE at={`${at}.btn`} variant="pink" />
             </div>
           )}
           <p className="phero6__meta">
@@ -1354,13 +1381,13 @@ function CtaBanner({ at, p }: BP) {
   if (!has(p.headline, l) && !ed) return null
   return (
     <section className="cta wrap">
-      <Reveal className={`cta__in on-dark ${p.dark ? 'cta__in--dark' : ''}`}>
+      <Reveal className={`cta__in ${p.dark ? 'cta__in--dark on-dark' : ''}`}>
         <div className="cta__copy">
           <Logotype className="lt--cta" />
           <E at={`${at}.headline`} as="h2" className="cta__h" />
           <E at={`${at}.text`} as="p" className="cta__x" />
           <div className="cta__btns">
-            <BtnE at={`${at}.btn`} variant="outline" className="btn--lg" />
+            <BtnE at={`${at}.btn`} variant="pink" className="btn--lg" />
             <MoreE at={`${at}.more`} />
           </div>
           <p className="cta__meta">
@@ -1378,6 +1405,39 @@ function CtaBanner({ at, p }: BP) {
           {p.img || ed ? <Im at={`${at}.img`} sizes="(max-width: 800px) 100vw, 45vw" alt={p.imgAlt || ''} /> : <Img name="kvc-brush-trio" sizes="(max-width: 800px) 100vw, 45vw" />}
         </div>
       </Reveal>
+    </section>
+  )
+}
+
+/** Krótki film bez dźwięku w pętli. Gra tylko na ekranie; przy „ograniczonym ruchu” zostaje kadr zastępczy. */
+function VideoBlock({ at, p }: BP) {
+  const l = useLocale()
+  const ed = useEdit()
+  const [el, setEl] = useState<HTMLVideoElement | null>(null)
+  useEffect(() => {
+    if (!el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) el.play().catch(() => {})
+      else el.pause()
+    }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [el])
+  if (!p.src && !ed) return null
+  const src = /^(https?:|\/)/.test(p.src || '') ? p.src : `${import.meta.env.BASE_URL}${p.src || ''}`
+  const poster = p.poster ? imgSrc(p.poster, 1600) : undefined
+  return (
+    <section className="sec wrap vid" id={p.anchor || undefined}>
+      <Head at={at} p={p} />
+      <Reveal className="vid__frame">
+        {ed ? (
+          <Im at={`${at}.poster`} sizes="(max-width: 900px) 100vw, 80vw" />
+        ) : (
+          <video ref={setEl} className="vid__v" src={src} poster={poster} muted loop playsInline preload="none" aria-label={t(p.title, l) || 'Wideo'} />
+        )}
+      </Reveal>
+      {(has(p.caption, l) || ed) && <E at={`${at}.caption`} as="p" className="vid__cap muted" />}
     </section>
   )
 }
@@ -1421,4 +1481,5 @@ export const BLOCKS: Record<string, ComponentType<BP>> = {
   logoRun: LogoRunBlock,
   posters: Posters,
   cta: CtaBanner,
+  video: VideoBlock,
 }
