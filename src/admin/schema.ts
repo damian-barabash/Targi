@@ -38,7 +38,7 @@ const HEAD: Field[] = [
   { name: 'more', label: 'Link po prawej', type: 'group', fields: [{ name: 'label', label: 'Napis', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link', half: true }] },
 ]
 const head0 = (pl = 'Tytuł', en = 'Title') => ({ title: TT(pl, en), eyebrow: T0(), text: T0(), more: { label: T0(), link: '' } })
-const TINT: Field = { name: 'tint', label: 'Tło w odcieniu beżu', type: 'bool' }
+const TINT: Field = { name: 'tint', label: 'Tło w odcieniu pudrowego różu', type: 'bool' }
 const ANCHOR: Field = { name: 'anchor', label: 'Kotwica (do linków #…)', type: 'str', help: 'Np. „bilety” — wtedy link „#bilety” przewija do tej sekcji.' }
 
 export type BlockDef = {
@@ -68,10 +68,10 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       { name: 'facts', label: 'Fakty (etykieta + wartość)', type: 'list', fields: [{ name: 'k', label: 'Etykieta', type: 't', half: true }, { name: 'v', label: 'Wartość', type: 't', half: true }], title: (x) => x.k?.pl, make: () => ({ k: T0(), v: T0() }) },
       { name: 'img', label: 'Zdjęcie', type: 'img' },
       { name: 'reverse', label: 'Zdjęcie po lewej', type: 'bool' },
-      { name: 'btn', label: 'Przycisk', type: 'group', fields: [{ name: 'label', label: 'Napis', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'variant', label: 'Styl', type: 'select', options: [{ value: 'pink', label: 'Różowy (główny)' }, { value: 'dark', label: 'Ciemny' }, { value: 'gold', label: 'Jasny różowy' }, { value: 'outline', label: 'Obrys' }] }] },
+      { name: 'btn', label: 'Przycisk', type: 'group', fields: [{ name: 'label', label: 'Napis', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'variant', label: 'Styl', type: 'select', options: [{ value: 'pink', label: 'Bordowy (główny)' }, { value: 'dark', label: 'Ciemny' }, { value: 'gold', label: 'Kremowy' }, { value: 'outline', label: 'Obrys' }] }] },
       btn('more', 'Link tekstowy'),
     ],
-    make: () => ({ kicker: T0(), title: TT('Tytuł sekcji', 'Section title'), text: TT('Tekst sekcji.', 'Section text.'), list: [], facts: [], img: 'event-stage', reverse: false, btn: { label: T0(), link: '', variant: 'dark' }, more: { label: T0(), link: '' } }),
+    make: () => ({ kicker: T0(), title: TT('Tytuł sekcji', 'Section title'), text: TT('Tekst sekcji.', 'Section text.'), list: [], facts: [], img: 'b-makeup', reverse: false, btn: { label: T0(), link: '', variant: 'dark' }, more: { label: T0(), link: '' } }),
   },
   text: {
     label: 'Tekst', group: 'Podstawowe', icon: 'text', desc: 'Tytuł i dłuższy tekst (regulaminy, artykuły)',
@@ -81,7 +81,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   band: {
     label: 'Pas z hasłem', group: 'Podstawowe', icon: 'band', desc: 'Pas na całą szerokość: hasło i dwa przyciski',
     fields: [{ name: 'kicker', label: 'Nadtytuł', type: 't' }, { name: 'text', label: 'Hasło', type: 'tarea' }, { name: 'img', label: 'Zdjęcie w tle (opcjonalnie)', type: 'img', help: 'Zdjęcie zostanie przyciemnione, żeby hasło było czytelne.' }, btn('btn1', 'Przycisk 1'), btn('btn2', 'Przycisk 2')],
-    make: () => ({ kicker: T0(), img: 'brushes-dark', text: TT('Hasło, które zostaje w głowie.', 'A line that sticks.'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: T0(), link: '' } }),
+    make: () => ({ kicker: T0(), img: 'kvc-brush-trio', text: TT('Hasło, które zostaje w głowie.', 'A line that sticks.'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: T0(), link: '' } }),
   },
   photoStrip: {
     label: 'Pas ze zdjęciem', group: 'Podstawowe', icon: 'image', desc: 'Wąskie zdjęcie na całą szerokość',
@@ -90,18 +90,18 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   },
   buttons: {
     label: 'Przyciski', group: 'Podstawowe', icon: 'button', desc: 'Jeden lub kilka przycisków na środku',
-    fields: [{ name: 'items', label: 'Przyciski', type: 'list', title: (x) => x.label?.pl, make: () => ({ label: TT('Przycisk', 'Button'), link: '', variant: 'dark' }), fields: [{ name: 'label', label: 'Napis', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'variant', label: 'Styl', type: 'select', options: [{ value: 'pink', label: 'Różowy (główny)' }, { value: 'dark', label: 'Ciemny' }, { value: 'gold', label: 'Jasny różowy' }, { value: 'outline', label: 'Obrys' }, { value: 'link', label: 'Link tekstowy' }] }] }],
+    fields: [{ name: 'items', label: 'Przyciski', type: 'list', title: (x) => x.label?.pl, make: () => ({ label: TT('Przycisk', 'Button'), link: '', variant: 'dark' }), fields: [{ name: 'label', label: 'Napis', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'variant', label: 'Styl', type: 'select', options: [{ value: 'pink', label: 'Bordowy (główny)' }, { value: 'dark', label: 'Ciemny' }, { value: 'gold', label: 'Kremowy' }, { value: 'outline', label: 'Obrys' }, { value: 'link', label: 'Link tekstowy' }] }] }],
     make: () => ({ items: [{ label: TT('Przycisk', 'Button'), link: '', variant: 'dark' }] }),
   },
   tiles: {
     label: 'Kafle ze zdjęciami', group: 'Treść', icon: 'grid', desc: 'Siatka 4 zdjęć z podpisami i linkami',
-    fields: [{ name: 'items', label: 'Kafle', type: 'list', title: (x) => x.name?.pl, make: () => ({ img: 'event-booth', name: TT('Nazwa', 'Name'), meta: T0(), link: '' }), fields: [{ name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'name', label: 'Nazwa', type: 't', half: true }, { name: 'meta', label: 'Dopisek', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link' }] }],
-    make: () => ({ items: [0, 1, 2, 3].map(() => ({ img: 'event-booth', name: TT('Nazwa', 'Name'), meta: T0(), link: '' })) }),
+    fields: [{ name: 'items', label: 'Kafle', type: 'list', title: (x) => x.name?.pl, make: () => ({ img: 'b-nails', name: TT('Nazwa', 'Name'), meta: T0(), link: '' }), fields: [{ name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'name', label: 'Nazwa', type: 't', half: true }, { name: 'meta', label: 'Dopisek', type: 't', half: true }, { name: 'link', label: 'Prowadzi do', type: 'link' }] }],
+    make: () => ({ items: [0, 1, 2, 3].map(() => ({ img: 'b-nails', name: TT('Nazwa', 'Name'), meta: T0(), link: '' })) }),
   },
   imageCards: {
     label: 'Karty ze zdjęciem', group: 'Treść', icon: 'cards', desc: 'Nagłówek + zdjęcia z tytułami („Dla kogo”)',
-    fields: [...HEAD, { name: 'items', label: 'Karty', type: 'list', title: (x) => x.title?.pl, make: () => ({ img: 'salon-pink', title: TT('Tytuł', 'Title') }), fields: [{ name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'title', label: 'Tytuł', type: 't' }] }],
-    make: () => ({ ...head0(), items: [0, 1, 2, 3].map(() => ({ img: 'salon-pink', title: TT('Tytuł', 'Title') })) }),
+    fields: [...HEAD, { name: 'items', label: 'Karty', type: 'list', title: (x) => x.title?.pl, make: () => ({ img: 'b-skin', title: TT('Tytuł', 'Title') }), fields: [{ name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'title', label: 'Tytuł', type: 't' }] }],
+    make: () => ({ ...head0(), items: [0, 1, 2, 3].map(() => ({ img: 'b-skin', title: TT('Tytuł', 'Title') })) }),
   },
   cards: {
     label: 'Karty tekstowe', group: 'Treść', icon: 'list', desc: 'Pakiety lub numerowana oferta: tytuł + opis',
@@ -126,10 +126,10 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   hero: {
     label: 'Ekran powitalny', group: 'Targi', icon: 'star', desc: 'Logo, hasło, zdjęcie ambasadora, przyciski i odliczanie', source: { label: 'Logo: „Ustawienia strony”, data i miejsce: „Dane wydarzenia”', to: 'c/event' },
     fields: [
-      { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* będzie różowe i pochylone, np. Spotkajmy się *w Rzeszowie*.' },
+      { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* będzie wyróżnione kolorem, np. Spotkajmy się *w Rzeszowie*.' },
       { name: 'img', label: 'Zdjęcie po prawej', type: 'img', help: 'Np. ambasador. Asystent sam ustawi kadr na twarz.' },
       { name: 'imgAlt', label: 'Opis zdjęcia (alt)', type: 'str' },
-      btn('btn1', 'Przycisk główny (różowy)'), btn('btn2', 'Drugi przycisk'), { name: 'countdownLabel', label: 'Podpis odliczania', type: 't' },
+      btn('btn1', 'Przycisk główny'), btn('btn2', 'Drugi przycisk'), { name: 'countdownLabel', label: 'Podpis odliczania', type: 't' },
     ],
     make: () => ({ headline: TT('Spotkajmy się *w Rzeszowie*', 'See you *in Rzeszów*'), img: '', imgAlt: '', countdownLabel: TT('Do otwarcia', 'Opens in'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: TT('Zostań wystawcą', 'Become an exhibitor'), link: 'page:exhibit' } }),
   },
@@ -143,8 +143,15 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
     make: () => ({ groupNote: TT('Grupa powyżej 10 osób? Napisz na', 'A group of more than 10? E-mail'), payNotice: TT('Płatność online uruchomimy wkrótce.', 'Online payment is coming soon.') }),
   },
   faces: {
-    label: 'Twarze wydarzenia', group: 'Targi', icon: 'users', desc: 'Ambasadorki ze zdjęciami', source: { label: 'Osoby edytujesz w „Twarze”', to: 'c/faces' },
-    fields: [...HEAD, { name: 'sample', label: 'Pokaż etykietę „Zdjęcie przykładowe”', type: 'bool' }], make: () => ({ ...head0('Twarze', 'Faces'), sample: false }),
+    label: 'Twarze wydarzenia', group: 'Targi', icon: 'users', desc: 'Ambasador z biogramem + artyści, prelegenci i gwiazdy z opisami', source: { label: 'Osoby i biogramy edytujesz w „Twarze”', to: 'c/faces' },
+    fields: [
+      ...HEAD,
+      { name: 'ambassadorTitle', label: 'Napis nad ambasadorem', type: 't', half: true, help: 'Duży napis, np. AMBASADOR.' },
+      { name: 'othersTitle', label: 'Tytuł pozostałych osób', type: 't', half: true, help: 'Np. Artyści, prelegenci, gwiazdy.' },
+      { name: 'othersText', label: 'Opis pozostałych osób', type: 't' },
+      { name: 'sample', label: 'Pokaż etykietę „Zdjęcie przykładowe”', type: 'bool' },
+    ],
+    make: () => ({ ...head0('Twarze', 'Faces'), ambassadorTitle: TT('Ambasador', 'Ambassador'), othersTitle: TT('Artyści, prelegenci, gwiazdy', 'Artists, speakers, stars'), othersText: T0(), sample: false }),
   },
   stats: { label: 'Liczby', group: 'Targi', icon: 'chart', desc: 'Wiersz dużych liczb', source: { label: 'Liczby edytujesz w „Liczby”', to: 'c/stats' }, fields: [], make: () => ({}) },
   zones: { label: 'Strefy', group: 'Targi', icon: 'grid', desc: 'Kafle stref tematycznych', source: { label: 'Strefy edytujesz w „Strefy”', to: 'c/zones' }, fields: HEAD, make: () => head0('Strefy', 'Zones') },
@@ -215,12 +222,12 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
         ],
       },
     ],
-    make: () => ({ items: [{ img: 'promo-spotkajmy', imgMobile: 'promo-ambasador', link: 'page:tickets', alt: TT('Spotkajmy się w Rzeszowie — Beauty & Hair Expo, 19–20 lutego 2028', 'See you in Rzeszów — Beauty & Hair Expo, 19–20 February 2028') }] }),
+    make: () => ({ items: [{ img: 'kv-spotkajmy', imgMobile: 'kv-ambasador', link: 'page:tickets', alt: TT('Spotkajmy się w Rzeszowie — Beauty & Hair Expo, 19–20 lutego 2028', 'See you in Rzeszów — Beauty & Hair Expo, 19–20 February 2028') }] }),
   },
   marquee: {
     label: 'Ruchome napisy', group: 'Podstawowe', icon: 'band', desc: 'Przesuwające się hasła na tle zdjęcia (np. ambasador)',
     fields: [
-      { name: 'rows', label: 'Wiersze napisów', type: 'list', plainT: true, make: T0, help: 'Każdy wiersz jedzie w swoją stronę. *Gwiazdki* = różowa kursywa.' },
+      { name: 'rows', label: 'Wiersze napisów', type: 'list', plainT: true, make: T0, help: 'Każdy wiersz jedzie w swoją stronę. *Gwiazdki* = wyróżnione kolorem.' },
       { name: 'img', label: 'Zdjęcie w tle', type: 'img', half: true },
       { name: 'speed', label: 'Prędkość (sekundy na okrążenie, im mniej, tym szybciej)', type: 'num', half: true },
       { name: 'dark', label: 'Ciemne tło', type: 'bool', half: true },
@@ -249,10 +256,10 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       kicker: TT('Social media', 'Social media'), title: TT('Zobacz nasze *socjale*', 'See our *socials*'),
       networks: [
         { name: 'Instagram', handle: '@ohtargi', url: 'https://instagram.com/', posts: [
-          { img: 'promo-zarezerwuj', link: '', caption: TT('Zarezerwuj ten weekend', 'Save the weekend') },
-          { img: 'promo-ambasador', link: '', caption: TT('Poznaj ambasadora targów', 'Meet our ambassador') },
-          { img: 'promo-stoisko', link: '', caption: TT('Twoja marka na Beauty & Hair Expo', 'Your brand at Beauty & Hair Expo') },
-          { img: 'promo-ambasador', link: '', caption: TT('Dołącz do nas', 'Join us') },
+          { img: 'kv-zarezerwuj', link: '', caption: TT('Zarezerwuj ten weekend', 'Save the weekend') },
+          { img: 'kv-ambasador', link: '', caption: TT('Poznaj ambasadora targów', 'Meet our ambassador') },
+          { img: 'kv-stoisko', link: '', caption: TT('Twoja marka na Beauty & Hair Expo', 'Your brand at Beauty & Hair Expo') },
+          { img: 'hj-white', link: '', caption: TT('Dołącz do nas', 'Join us') },
         ] },
         { name: 'Facebook', handle: 'ohtargi.pl', url: 'https://facebook.com/', posts: [] },
       ],
@@ -262,33 +269,33 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
     label: 'Pasek logotypów (ruchomy)', group: 'Targi', icon: 'heart', desc: 'Logotypy partnerów jadą w pasku, w jednym tonie; kolor po najechaniu', source: { label: 'Partnerów edytujesz w „Partnerzy”', to: 'c/partners' },
     fields: [
       { name: 'kicker', label: 'Podpis nad paskiem', type: 't' },
-      { name: 'tone', label: 'Ton logotypów', type: 'select', half: true, options: [{ value: 'mono', label: 'Grafitowy (jednolity)' }, { value: 'pink', label: 'Różowy' }, { value: 'light', label: 'Jasny (na ciemnym tle)' }, { value: 'color', label: 'Oryginalne kolory' }] },
+      { name: 'tone', label: 'Ton logotypów', type: 'select', half: true, options: [{ value: 'mono', label: 'Grafitowy (jednolity)' }, { value: 'pink', label: 'Bordowy' }, { value: 'light', label: 'Jasny (na ciemnym tle)' }, { value: 'color', label: 'Oryginalne kolory' }] },
       { name: 'speed', label: 'Prędkość (sekundy na okrążenie)', type: 'num', half: true },
     ],
     make: () => ({ kicker: TT('Partnerzy i patroni', 'Partners and patrons'), tone: 'mono', speed: 40 }),
   },
   cta: {
-    label: 'Baner marki', group: 'Podstawowe', icon: 'band', desc: 'Baner jak grafika kampanii: hasło z różowym słowem, przycisk, data i jedno zdjęcie po prawej',
+    label: 'Baner marki', group: 'Podstawowe', icon: 'band', desc: 'Baner jak grafika kampanii: hasło w stylu kampanii, przycisk, data i jedno zdjęcie po prawej',
     fields: [
-      { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* = różowa kursywa, np. Zarezerwuj *ten weekend*.' },
+      { name: 'headline', label: 'Hasło', type: 't', help: 'Słowo w *gwiazdkach* = wyróżnione kolorem, np. Zarezerwuj *ten weekend*.' },
       { name: 'text', label: 'Krótki opis (opcjonalnie)', type: 't' },
       btn('btn', 'Przycisk'), btn('more', 'Link tekstowy (opcjonalnie)'),
       { name: 'img', label: 'Zdjęcie po prawej', type: 'img', half: true }, { name: 'imgAlt', label: 'Opis zdjęcia (alt)', type: 'str', half: true },
-      { name: 'dark', label: 'Ciemne tło (czekolada)', type: 'bool' },
+      { name: 'dark', label: 'Czarny atłas zamiast bordowego', type: 'bool' },
     ],
-    make: () => ({ headline: TT('Zarezerwuj *ten weekend*', 'Save *the weekend*'), text: T0(), btn: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, more: { label: T0(), link: '' }, img: 'brush-powder', imgAlt: '', dark: false }),
+    make: () => ({ headline: TT('Zarezerwuj *ten weekend*', 'Save *the weekend*'), text: T0(), btn: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, more: { label: T0(), link: '' }, img: 'kvc-brush-trio', imgAlt: '', dark: false }),
   },
   posters: {
-    label: 'Karty w stylu marki', group: 'Treść', icon: 'cards', desc: 'Plakaty jak grafiki kampanii: kursywa z różowym słowem, przycisk, bez zdjęć (opcjonalnie zdjęcie w tle)',
+    label: 'Karty w stylu marki', group: 'Treść', icon: 'cards', desc: 'Plakaty jak grafiki kampanii: bordo i krem, przycisk, zdjęcie w tle',
     fields: [
       ...HEAD,
       {
         name: 'items', label: 'Karty', type: 'list', title: (x) => x.title?.pl, make: () => ({ title: TT('Tytuł *wyróżnienie*', 'Title *accent*'), text: T0(), meta: T0(), cta: TT('Zobacz', 'See more'), link: '', dark: false, img: '' }),
         fields: [
-          { name: 'title', label: 'Tytuł', type: 't', help: 'Słowo w *gwiazdkach* = różowa kursywa, np. Pokazy *na scenie*.' },
+          { name: 'title', label: 'Tytuł', type: 't', help: 'Słowo w *gwiazdkach* = wyróżnione kolorem, np. Pokazy *na scenie*.' },
           { name: 'text', label: 'Opis', type: 't' },
           { name: 'meta', label: 'Podpis na dole (np. Scena główna)', type: 't', half: true }, { name: 'cta', label: 'Napis na przycisku', type: 't', half: true },
-          { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'dark', label: 'Ciemna karta (czekolada)', type: 'bool', half: true },
+          { name: 'link', label: 'Prowadzi do', type: 'link', half: true }, { name: 'dark', label: 'Ciemna karta (czerń)', type: 'bool', half: true },
           { name: 'img', label: 'Zdjęcie w tle (opcjonalnie)', type: 'img', help: 'Puste = sama typografia, jak na grafikach.' },
         ],
       },
@@ -336,7 +343,7 @@ const zl = (n: number) => `${n} zł`
 
 export const COLLECTIONS: Record<string, Collection> = {
   event: {
-    key: 'event', title: 'Dane wydarzenia', one: 'wydarzenie', kind: 'single', desc: 'Nazwa, termin, miejsce i adresy e-mail. Pojawiają się w wielu miejscach strony.',
+    key: 'event', title: 'Dane wydarzenia', one: 'wydarzenie', kind: 'single', desc: 'Nazwa, termin, miejsce, adresy e-mail i telefony. Pojawiają się w wielu miejscach strony.',
     fields: [
       { name: 'brand', label: 'Nazwa marki', type: 'str', half: true }, { name: 'edition', label: 'Nazwa edycji', type: 'str', half: true },
       { name: 'startsAt', label: 'Otwarcie (do odliczania)', type: 'datetime', half: true }, { name: 'hours', label: 'Godziny otwarcia', type: 'str', half: true },
@@ -344,6 +351,10 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'venue', label: 'Obiekt', type: 'str', half: true }, { name: 'city', label: 'Miejscowość', type: 't', half: true },
       { name: 'address', label: 'Adres', type: 'str', half: true }, { name: 'organizer', label: 'Organizator', type: 'str', half: true },
       { name: 'emails', label: 'Adresy e-mail', type: 'group', fields: [
+        { name: 'kontakt', label: 'Kontakt ogólny', type: 'str', half: true }, { name: 'wystawcy', label: 'Wystawcy', type: 'str', half: true }, { name: 'bilety', label: 'Bilety', type: 'str', half: true },
+        { name: 'partnerzy', label: 'Partnerzy', type: 'str', half: true }, { name: 'media', label: 'Media', type: 'str', half: true }, { name: 'vip', label: 'Goście VIP', type: 'str', half: true },
+      ] },
+      { name: 'phones', label: 'Telefony (puste = nie pokazujemy)', type: 'group', fields: [
         { name: 'kontakt', label: 'Kontakt ogólny', type: 'str', half: true }, { name: 'wystawcy', label: 'Wystawcy', type: 'str', half: true }, { name: 'bilety', label: 'Bilety', type: 'str', half: true },
         { name: 'partnerzy', label: 'Partnerzy', type: 'str', half: true }, { name: 'media', label: 'Media', type: 'str', half: true }, { name: 'vip', label: 'Goście VIP', type: 'str', half: true },
       ] },
@@ -400,14 +411,21 @@ export const COLLECTIONS: Record<string, Collection> = {
     fields: [{ name: 'value', label: 'Liczba', type: 'str', half: true }, { name: 'label', label: 'Podpis', type: 't', half: true }],
   },
   faces: {
-    key: 'faces', title: 'Twarze wydarzenia', one: 'osobę', kind: 'list', desc: 'Ambasadorki pokazywane na stronie głównej.', name: (x) => x.name,
-    cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Imię i nazwisko', get: (x) => x.name }, { label: 'Rola', get: (x) => x.role?.pl }], make: () => ({ name: 'Imię Nazwisko', role: TT('Ambasadorka', 'Ambassador'), img: '' }),
-    fields: [{ name: 'name', label: 'Imię i nazwisko', type: 'str', half: true }, { name: 'role', label: 'Rola', type: 't', half: true }, { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' }],
+    key: 'faces', title: 'Twarze wydarzenia', one: 'osobę', kind: 'list', desc: 'Ambasador (duża sekcja z biogramem) oraz artyści, prelegenci i gwiazdy. Każda osoba ma miejsce na opis.', name: (x) => x.name,
+    cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Imię i nazwisko', get: (x) => x.name }, { label: 'Rola', get: (x) => x.role?.pl }, { label: 'Ambasador', get: (x) => Boolean(x.ambassador), w: '100px' }],
+    make: () => ({ name: 'Imię Nazwisko', role: TT('Artystka', 'Artist'), img: '', bio: T0(), ambassador: false }),
+    fields: [
+      { name: 'name', label: 'Imię i nazwisko', type: 'str', half: true, help: 'Tylko imię i nazwisko — opis wpisz niżej w „Kim jest”.' },
+      { name: 'role', label: 'Rola (krótko)', type: 't', half: true, help: 'Np. Ambasador · makeup artist, Prelegentka, Gwiazda wieczoru.' },
+      { name: 'ambassador', label: 'Ambasador (duża sekcja na górze)', type: 'bool' },
+      { name: 'bio', label: 'Kim jest (opis / biogram)', type: 'tarea', help: 'Pusta linia = nowy akapit.' },
+      { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' },
+    ],
   },
   experts: {
     key: 'experts', title: 'Eksperci', one: 'eksperta', kind: 'list', desc: 'Prelegenci i trenerzy. Pierwsi czterej są widoczni na stronie głównej.', name: (x) => x.name,
-    cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Imię i nazwisko', get: (x) => x.name }, { label: 'Specjalizacja', get: (x) => x.role?.pl }], make: () => ({ name: 'Imię Nazwisko', role: TT('Specjalizacja', 'Speciality'), img: '' }),
-    fields: [{ name: 'name', label: 'Imię i nazwisko', type: 'str', half: true }, { name: 'role', label: 'Specjalizacja', type: 't', half: true }, { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' }],
+    cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Imię i nazwisko', get: (x) => x.name }, { label: 'Specjalizacja', get: (x) => x.role?.pl }], make: () => ({ name: 'Imię Nazwisko', role: TT('Specjalizacja', 'Speciality'), img: '', bio: T0() }),
+    fields: [{ name: 'name', label: 'Imię i nazwisko', type: 'str', half: true }, { name: 'role', label: 'Specjalizacja', type: 't', half: true }, { name: 'bio', label: 'Kim jest (krótki opis)', type: 'tarea' }, { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' }],
   },
   zones: {
     key: 'zones', title: 'Strefy', one: 'strefę', kind: 'list', desc: 'Strefy tematyczne. Każda ma własną podstronę z partnerem i wystawcami.', name: (x) => x.name?.pl,

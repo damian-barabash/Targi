@@ -32,12 +32,15 @@ function RouteError() {
   )
 }
 
-type Page = { path: (l: Locale) => string; el: ReactElement; plain?: boolean }
+type Page = { path: (l: Locale) => string; el: ReactElement; plain?: boolean; dark?: boolean }
+
+/** Strona zaczyna się bordowym nagłówkiem → menu na górze ma jasne litery. */
+const darkTop = (id: string) => S.pages.find((p) => p.id === id)?.blocks.find((b) => !b.hidden)?.type === 'pageHero'
 
 // Strony z panelu (systemowe i własne) + szablony stref i wpisów.
 const pages: Page[] = [
-  ...S.pages.map((p): Page => ({ path: (l) => pageHref(l, p.id), el: <PageView id={p.id} />, plain: p.plain })),
-  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} /> })),
+  ...S.pages.map((p): Page => ({ path: (l) => pageHref(l, p.id), el: <PageView id={p.id} />, plain: p.plain, dark: darkTop(p.id) })),
+  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} />, dark: true })),
   ...S.posts.map((p, i): Page | null => (p.draft ? null : { path: (l) => postHref(l, p), el: <PostPage index={i} />, plain: true })).filter((x): x is Page => !!x),
 ]
 
@@ -50,7 +53,7 @@ const site: RouteRecord[] = LOCALES.map((l) => {
     errorElement: <RouteError />,
     children: [
       ...pages.map((p) => {
-        const handle = { alt: { pl: p.path('pl'), en: p.path('en') }, plain: p.plain }
+        const handle = { alt: { pl: p.path('pl'), en: p.path('en') }, plain: p.plain, dark: p.dark }
         const rel = p.path(l).slice(root.length).replace(/^\//, '')
         return rel ? { path: rel, element: p.el, handle } : { index: true as const, element: p.el, handle }
       }),

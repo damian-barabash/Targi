@@ -1,8 +1,9 @@
 import { ViteReactSSG } from 'vite-react-ssg'
-import '@fontsource-variable/instrument-sans/index.css'
-import '@fontsource-variable/playfair-display/wght.css'
-import '@fontsource-variable/playfair-display/wght-italic.css'
+// Archivo (oś szerokości): ciężki grotesk z grafik kampanii + tekst; kursywa tylko w znaku oh!targi.pl
+import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource-variable/archivo/wdth-italic.css'
 import './styles/global.css'
+import './styles/theme.css'
 import { routes } from './routes'
 
 export const createRoot = ViteReactSSG({

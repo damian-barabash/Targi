@@ -8,7 +8,7 @@ import type { Masterclass } from '../content/types'
 import { getIn } from '../lib/path'
 import { date, price } from '../lib/format'
 import { link, pageHref, postHref, zoneHref } from '../lib/link'
-import { AdSlot, Arrow, BannerSlot, Btn, Countdown, More, Reveal, bannersFor, useLocale } from '../components/ui'
+import { AdSlot, Arrow, BannerSlot, Btn, Countdown, Img, More, Reveal, bannersFor, useLocale } from '../components/ui'
 import { LeadForm, NewsletterForm, leadFields, type LeadKind } from '../components/forms'
 import { E, Im, Paras, rich, useEdit } from './edit'
 import { builtinAr, imgMeta, imgSet } from '../lib/img'
@@ -32,17 +32,36 @@ function Hidden({ what, where }: { what: string; where: string }) {
   )
 }
 
-/** Logotyp wydarzenia złożony z napisów (jak na grafikach): Beauty & Hair / EXPO / Rzeszów 2028. */
+/** Logotyp wydarzenia złożony z napisów, jak na grafikach kampanii: Rzeszów 2028 / Beauty & Hair / EXPO. */
 export function Logotype({ className = '' }: { className?: string }) {
   const sub = String(S.settings.logoSub ?? '').split('·').map((x) => x.trim()).filter(Boolean)
   const big = sub[0] ?? 'Expo'
   const rest = sub.slice(1).join(' ')
   return (
     <span className={`lt ${className}`}>
+      {rest && <span className="lt__sub">{rest}</span>}
       <span className="lt__top">{S.settings.logoText}</span>
       <span className="lt__big">{big}</span>
-      {rest && <span className="lt__sub">{rest}</span>}
     </span>
+  )
+}
+
+/** Zapasowe zdjęcia: blok nigdy nie zostaje pusty, nawet gdy w treści brak zdjęcia. */
+const FALLBACK = ['hj-white', 'b-makeup', 'b-hair-color', 'b-nails', 'b-skin', 'b-shadow', 'b-spray', 'b-lips', 'hj-bw', 'b-hair-stage']
+export function fallbackImg(seed: string): string {
+  let h = 0
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0
+  return FALLBACK[Math.abs(h) % FALLBACK.length]
+}
+
+/** Telefon do działu (z „Dane wydarzenia”), jako link tel:. */
+function Phone({ k, className = '' }: { k: keyof typeof S.event.emails; className?: string }) {
+  const tel = S.event.phones?.[k]
+  if (!tel) return null
+  return (
+    <a className={`tel ${className}`} href={`tel:${tel.replace(/[^+\d]/g, '')}`}>
+      {tel}
+    </a>
   )
 }
 
@@ -230,27 +249,79 @@ function Tickets({ at, p }: BP) {
   )
 }
 
+/** Opis osoby: kilka linijek, reszta po kliknięciu „Czytaj więcej”. */
+function Bio({ at, clamp = true }: { at: string; clamp?: boolean }) {
+  const l = useLocale()
+  const ed = useEdit()
+  const [open, setOpen] = useState(false)
+  const v = getIn(S, at)
+  const text = String((v && typeof v === 'object' ? v[l] : v) ?? '')
+  if (!text && !ed) return null
+  const long = clamp && text.length > 220
+  return (
+    <div className={`bio ${long && !open && !ed ? 'bio--clamp' : ''}`}>
+      <Paras at={at} />
+      {long && !ed && (
+        <button type="button" className="bio__more" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+          {open ? (l === 'pl' ? 'Zwiń' : 'Show less') : l === 'pl' ? 'Czytaj więcej' : 'Read more'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function Faces({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
   if (!S.faces.length) return ed ? <Hidden what="Twarze" where="Twarze" /> : null
+  const all = S.faces.map((f, i) => ({ f, i }))
+  // osoba z zaznaczonym „Ambasador”; dla starszych danych — rola zawierająca „ambasador”
+  const flagged = all.filter(({ f }) => f.ambassador)
+  const amb = flagged.length ? flagged : all.filter(({ f }) => /ambasad|ambassad/i.test(`${f.role?.pl ?? ''} ${f.role?.en ?? ''}`)).slice(0, 1)
+  const rest = all.filter((x) => !amb.includes(x))
+  const ambTitle = has(p.ambassadorTitle, l) ? p.ambassadorTitle[l] : l === 'pl' ? 'Ambasador' : 'Ambassador'
   return (
-    <section className="sec wrap">
-      <Head at={at} p={p} />
-      <div className={`grid4 faces faces--${Math.min(S.faces.length, 4)}`}>
-        {S.faces.map((f, i) => (
-          <Reveal as="article" key={i} delay={i * 60} className="face">
-            <div className="tile__media face__media">
-              <Im at={`faces.${i}.img`} sizes="(max-width: 700px) 50vw, 25vw" alt={f.name} />
-              {p.sample && <span className="ph__label">{l === 'pl' ? 'Zdjęcie przykładowe' : 'Sample photo'}</span>}
-            </div>
-            <div className="face__cap">
-              <E at={`faces.${i}.name`} className="face__name" />
-              <E at={`faces.${i}.role`} className="face__role" />
-            </div>
-          </Reveal>
-        ))}
+    <section className="sec faces6" id={p.anchor || undefined}>
+      <div className="wrap">
+        <Head at={at} p={p} />
       </div>
+      {amb.map(({ f, i }) => (
+        <div key={i} className="amb on-dark">
+          <div className="amb__in wrap">
+            <Reveal className="amb__media">
+              <Im at={`faces.${i}.img`} sizes="(max-width: 860px) 90vw, 40vw" alt={f.name} />
+              {p.sample && <span className="ph__label">{l === 'pl' ? 'Zdjęcie przykładowe' : 'Sample photo'}</span>}
+            </Reveal>
+            <Reveal className="amb__copy" delay={80}>
+              {ed ? <E at={`${at}.ambassadorTitle`} as="p" className="amb__big" /> : <p className="amb__big">{ambTitle}</p>}
+              <E at={`faces.${i}.name`} as="h3" className="amb__name" />
+              <E at={`faces.${i}.role`} as="p" className="amb__role" />
+              <span className="rule" aria-hidden="true" />
+              <Bio at={`faces.${i}.bio`} clamp={false} />
+            </Reveal>
+          </div>
+        </div>
+      ))}
+      {rest.length > 0 && (
+        <div className="wrap people">
+          <Reveal className="people__head">
+            {ed || has(p.othersTitle, l) ? <E at={`${at}.othersTitle`} as="h3" className="people__t" /> : <h3 className="people__t">{l === 'pl' ? 'Artyści, prelegenci, gwiazdy' : 'Artists, speakers, stars'}</h3>}
+            <E at={`${at}.othersText`} as="p" className="muted" />
+          </Reveal>
+          <div className="people__grid">
+            {rest.map(({ f, i }, n) => (
+              <Reveal as="article" key={i} delay={(n % 3) * 70} className="person">
+                <div className="person__media">
+                  <Im at={`faces.${i}.img`} sizes="(max-width: 700px) 90vw, 30vw" alt={f.name} />
+                </div>
+                <E at={`faces.${i}.role`} as="p" className="person__role" />
+                <E at={`faces.${i}.name`} as="h4" className="person__name" />
+                <Bio at={`faces.${i}.bio`} />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -386,7 +457,7 @@ function Zones({ at, p }: BP) {
                 </span>
                 <span className="zone__body">
                   <span className="zone__k">{l === 'pl' ? 'Strefa' : 'Zone'}</span>
-                  <span className="zone__name">{word}</span>
+                  <span className={`zone__name ${word.length > 8 ? 'zone__name--long' : ''}`}>{word}</span>
                   <span className="rule" aria-hidden="true" />
                 </span>
                 {z.partner && (
@@ -473,6 +544,7 @@ function Experts({ at, p }: BP) {
               <E at={`experts.${i}.name`} className="tile__name" />
               <E at={`experts.${i}.role`} className="tile__meta" />
             </div>
+            <Bio at={`experts.${i}.bio`} />
           </Reveal>
         ))}
       </div>
@@ -619,28 +691,40 @@ function Newsletter({ at }: BP) {
 
 /* ───────────── Podstrony ───────────── */
 
+/** Nagłówek podstrony: atłasowe bordo jak na grafikach, duży tytuł i zawsze zdjęcie po prawej. */
 function PageHero({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
+  const ev = S.event
+  const fb = fallbackImg(String(p.title?.pl ?? at))
   return (
-    <section className="phero">
-      <div className="phero__head wrap">
-        <E at={`${at}.title`} as="h1" className="phero__title" />
-        <div className="phero__side">
-          <E at={`${at}.eyebrow`} as="p" className="kicker" />
-          <E at={`${at}.lead`} as="p" className="phero__lead" />
+    <section className="phero6 on-dark">
+      <div className="phero6__in wrap">
+        <div className="phero6__copy">
+          <p className="phero6__ed">
+            {ev.edition}
+            <span aria-hidden="true"> · </span>
+            {ev.brand}
+          </p>
+          <E at={`${at}.title`} as="h1" className="phero6__title" />
+          {(has(p.eyebrow, l) || ed) && <E at={`${at}.eyebrow`} as="p" className="phero6__eyebrow" />}
+          {(has(p.lead, l) || ed) && <E at={`${at}.lead`} as="p" className="phero6__lead" />}
           {(has(p.btn?.label, l) || (ed && p.btn)) && (
             <div className="phero__actions">
               <BtnE at={`${at}.btn`} variant="light" />
             </div>
           )}
+          <p className="phero6__meta">
+            <b>{t(ev.dates, l)}</b>
+            <span>
+              {ev.venue}, {t(ev.city, l)}
+            </span>
+          </p>
+        </div>
+        <div className={`phero6__media ${String(p.img || fb).startsWith('hj-arms') ? 'phero6__media--cut' : ''}`}>
+          {p.img || ed ? <Im at={`${at}.img`} eager sizes="(max-width: 800px) 70vw, 34vw" /> : <Img name={fb} eager sizes="(max-width: 800px) 70vw, 34vw" />}
         </div>
       </div>
-      {p.img && (
-        <div className="phero__media wrap">
-          <Im at={`${at}.img`} eager sizes="100vw" />
-        </div>
-      )}
     </section>
   )
 }
@@ -702,7 +786,7 @@ function Cards({ at, p }: BP) {
   const body = (
     <>
       <Head at={at} p={p} />
-      <div className={offer ? 'offer' : 'packs'}>
+      <div className={`${offer ? 'offer' : 'packs'} cards--n${Math.min((p.items ?? []).length, 8)}`}>
         {(p.items ?? []).map((_: unknown, i: number) => (
           <Reveal as="article" key={i} delay={i * 60} className={offer ? 'offer__item' : 'pack'}>
             {offer && <span className="offer__k">{String(i + 1).padStart(2, '0')}</span>}
@@ -754,6 +838,14 @@ function FormBlock({ at, p }: BP) {
                   <a href={`mailto:${mail}`}>{mail}</a>
                 </li>
               ))}
+              {MAIL_LABELS.filter(([k]) => S.event.phones?.[k]).map(([k, label]) => (
+                <li key={`tel-${k}`}>
+                  <span>
+                    {l === 'pl' ? 'Telefon' : 'Phone'} · {t(label, l)}
+                  </span>
+                  <Phone k={k} />
+                </li>
+              ))}
             </ul>
             <p className="muted">
               {l === 'pl' ? 'Organizator' : 'Organiser'}: {S.event.organizer}
@@ -761,8 +853,9 @@ function FormBlock({ at, p }: BP) {
           </>
         )}
         {mail && (
-          <p>
+          <p className="contact-line">
             <a href={`mailto:${mail}`}>{mail}</a>
+            <Phone k={p.email} />
           </p>
         )}
         <BtnE at={`${at}.btn`} variant="outline" />
@@ -775,16 +868,18 @@ function FormBlock({ at, p }: BP) {
 }
 
 function ExhibitForm({ at, p }: BP) {
+  const ed = useEdit()
   return (
     <section className="exform wrap" id={p.anchor || undefined}>
       <div className="exform__copy">
         <E at={`${at}.title`} as="h1" className="phero__title" />
         <E at={`${at}.lead`} as="p" className="phero__lead" />
-        <p className="exform__mail">
+        <p className="exform__mail contact-line">
           <a href={`mailto:${S.event.emails.wystawcy}`}>{S.event.emails.wystawcy}</a>
+          <Phone k="wystawcy" />
         </p>
         <div className="exform__media tile__media tile__media--wide">
-          <Im at={`${at}.img`} eager sizes="(max-width: 860px) 100vw, 40vw" />
+          {p.img || ed ? <Im at={`${at}.img`} eager sizes="(max-width: 860px) 100vw, 40vw" /> : <Img name="b-nails" eager sizes="(max-width: 860px) 100vw, 40vw" />}
         </div>
       </div>
       <div className="exform__form">
@@ -1251,7 +1346,7 @@ function Posters({ at, p }: BP) {
 }
 
 
-/** Baner w stylu grafik kampanii, złożony z tekstu (ostry na każdym ekranie) i jednego zdjęcia po prawej. */
+/** Baner w stylu grafik kampanii: bordowy atłas, Rzeszów 2028 / Beauty & Hair / EXPO, hasło, obrysowany przycisk i zdjęcie. */
 function CtaBanner({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
@@ -1259,36 +1354,29 @@ function CtaBanner({ at, p }: BP) {
   if (!has(p.headline, l) && !ed) return null
   return (
     <section className="cta wrap">
-      <Reveal className={`cta__in ${p.dark ? 'cta__in--dark' : ''} ${p.img ? '' : 'cta__in--noimg'}`}>
+      <Reveal className={`cta__in on-dark ${p.dark ? 'cta__in--dark' : ''}`}>
         <div className="cta__copy">
-          <p className="cta__brand">
-            <span className="ohmark">
-              oh<b>!</b>targi.pl
-            </span>
-            <span className="cta__ev">
-              {ev.brand} <i aria-hidden="true">•</i> {ev.edition}
-            </span>
-          </p>
-          <span className="rule" aria-hidden="true" />
+          <Logotype className="lt--cta" />
           <E at={`${at}.headline`} as="h2" className="cta__h" />
           <E at={`${at}.text`} as="p" className="cta__x" />
           <div className="cta__btns">
-            <BtnE at={`${at}.btn`} variant="pink" className="btn--lg" />
+            <BtnE at={`${at}.btn`} variant="outline" className="btn--lg" />
             <MoreE at={`${at}.more`} />
           </div>
           <p className="cta__meta">
-            <span>{t(ev.dates, l)}</span>
-            <i aria-hidden="true" />
             <span>
+              <b>{t(ev.dates, l)}</b>
               {ev.venue}, {t(ev.city, l)}
+            </span>
+            <i aria-hidden="true" />
+            <span className="ohmark">
+              oh<b>!</b>targi.pl
             </span>
           </p>
         </div>
-        {(p.img || ed) && (
-          <div className="cta__media">
-            <Im at={`${at}.img`} sizes="(max-width: 800px) 100vw, 45vw" alt={p.imgAlt || ''} />
-          </div>
-        )}
+        <div className="cta__media">
+          {p.img || ed ? <Im at={`${at}.img`} sizes="(max-width: 800px) 100vw, 45vw" alt={p.imgAlt || ''} /> : <Img name="kvc-brush-trio" sizes="(max-width: 800px) 100vw, 45vw" />}
+        </div>
       </Reveal>
     </section>
   )

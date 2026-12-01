@@ -21,7 +21,7 @@ export function rich(s: string): ReactNode {
   return s.split(/\*([^*]+)\*/g).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
 }
 
-type Tag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'div' | 'li' | 'dt' | 'dd' | 'summary' | 'strong'
+type Tag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div' | 'li' | 'dt' | 'dd' | 'summary' | 'strong'
 
 /** Tekst z treści pod ścieżką `at` (pole dwujęzyczne lub zwykły napis). */
 export function E({ at, as: T = 'span', className, multiline = false }: { at: string; as?: Tag; className?: string; multiline?: boolean }) {

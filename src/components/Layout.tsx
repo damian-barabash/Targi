@@ -6,9 +6,9 @@ import { link, pageHref } from '../lib/link'
 import { trackVisit } from '../lib/track'
 import { LocaleCtx } from './ui'
 import Motion from './Motion'
-import { LogoRun } from '../blocks/blocks'
+import { LogoRun, Logotype } from '../blocks/blocks'
 
-export type RouteHandle = { alt: Record<Locale, string>; plain?: boolean }
+export type RouteHandle = { alt: Record<Locale, string>; plain?: boolean; dark?: boolean }
 
 export default function Layout({ locale }: { locale: Locale }) {
   const { pathname } = useLocation()
@@ -54,7 +54,7 @@ export function Header({ locale: l, home }: { locale: Locale; home?: boolean }) 
   const other: Locale = l === 'pl' ? 'en' : 'pl'
 
   return (
-    <header className={`hdr ${scrolled ? 'hdr--solid' : ''} ${open ? 'hdr--open' : ''}`}>
+    <header className={`hdr ${scrolled ? 'hdr--solid' : ''} ${open ? 'hdr--open' : ''} ${handle?.dark ? 'hdr--dark' : ''}`}>
       <div className="hdr__bar">
         <nav className="hdr__nav" aria-label="Menu">
           {left.map((x) => (
@@ -134,6 +134,18 @@ export function PartnerStrip({ locale: l }: { locale: Locale }) {
 export function Footer({ locale: l }: { locale: Locale }) {
   const EVENT = S.event
   return (
+    <div className="ftr6 on-dark">
+      <div className="ftr6__brand wrap">
+        <Logotype />
+        <div className="ftr6__cta">
+          <Link className="btn btn--light btn--lg" to={pageHref(l, 'tickets')}>
+            {t(ui.buyTicket, l)}
+          </Link>
+          <Link className="btn btn--outline btn--lg" to={pageHref(l, 'exhibit')}>
+            {t(ui.becomeExhibitor, l)}
+          </Link>
+        </div>
+      </div>
     <footer className="ftr wrap">
       <div className="ftr__top">
         <div className="ftr__brand">
@@ -181,5 +193,6 @@ export function Footer({ locale: l }: { locale: Locale }) {
         <span>{t(S.settings.footerNote, l)}</span>
       </div>
     </footer>
+    </div>
   )
 }

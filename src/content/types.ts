@@ -15,6 +15,8 @@ export type EventInfo = {
   address: string
   organizer: string
   emails: Record<'kontakt' | 'wystawcy' | 'bilety' | 'partnerzy' | 'media' | 'vip', string>
+  /** telefony działów (puste = nie pokazujemy) */
+  phones?: Partial<Record<'kontakt' | 'wystawcy' | 'bilety' | 'partnerzy' | 'media' | 'vip', string>>
 }
 
 export type TicketType = {
@@ -38,10 +40,11 @@ export type TicketType = {
 export type TicketDay = { id: string; label: T; date: string }
 export type Catering = { pricePerDay: number; name: T; desc: T }
 export type PromoCode = { code: string; kind: 'percent' | 'amount'; value: number; limit?: number; from?: string; to?: string; active?: boolean }
-export type Face = { name: string; role: T; img: string }
+/** Osoba wydarzenia. ambassador = duża sekcja „Ambasador” z biogramem; reszta = artyści, prelegenci, gwiazdy. */
+export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean }
 export type Zone = { slug: T; name: T; short: string; img: string; lead: T; partner: string }
 export type Masterclass = { id: string; title: T; host: string; day: T; time: string; price: number; seats: number; left: number; img: string }
-export type Expert = { name: string; role: T; img: string }
+export type Expert = { name: string; role: T; img: string; bio?: T }
 export type ProgramItem = { time: string; title: T; stage: T; host?: string; zone?: string }
 export type ProgramDay = { day: T; date: string; items: ProgramItem[] }
 export type Exhibitor = { name: string; category: T; stand: string; zone: string; logo?: string; url?: string; desc?: T }

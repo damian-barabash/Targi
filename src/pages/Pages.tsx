@@ -4,8 +4,8 @@ import { t } from '../i18n'
 import { S } from '../content/site'
 import { date } from '../lib/format'
 import { pageHref, zoneHref } from '../lib/link'
-import { AdSlot, Btn, Reveal, Seo, useLocale } from '../components/ui'
-import { ExhibitorCard, NewsGrid } from '../blocks/blocks'
+import { AdSlot, Btn, Img, Reveal, Seo, useLocale } from '../components/ui'
+import { ExhibitorCard, NewsGrid, fallbackImg } from '../blocks/blocks'
 import { E, Im, Paras } from '../blocks/edit'
 
 function Head({ eyebrow, title }: { eyebrow: string; title: string }) {
@@ -28,28 +28,53 @@ export function ZonePage({ index }: { index: number }) {
   return (
     <>
       <Seo title={t(zone.name, l)} description={t(zone.lead, l)} image={zone.img} />
-      <section className="phero">
-        <div className="phero__head wrap">
-          <E at={`${at}.name`} as="h1" className="phero__title" />
-          <div className="phero__side">
-            <p className="kicker">( {zone.short} )</p>
-            <E at={`${at}.lead`} as="p" className="phero__lead" />
+      <section className="phero6 on-dark">
+        <div className="phero6__in wrap">
+          <div className="phero6__copy">
+            <p className="phero6__ed">
+              {S.event.edition} · {S.event.brand}
+            </p>
+            <E at={`${at}.name`} as="h1" className="phero6__title" />
+            <E at={`${at}.lead`} as="p" className="phero6__lead" />
+            {zone.partner && (
+              <p className="phero6__meta">
+                <span>{pl ? 'Partner strefy' : 'Zone partner'}</span>
+                <b>{zone.partner}</b>
+              </p>
+            )}
+            <div className="phero__actions">
+              <Btn to={pageHref(l, 'tickets')} variant="outline" className="btn--lg">
+                {pl ? 'Kup bilet' : 'Buy a ticket'}
+              </Btn>
+            </div>
+          </div>
+          <div className="phero6__media">
+            {zone.img ? <Im at={`${at}.img`} eager sizes="(max-width: 800px) 70vw, 34vw" /> : <Img name={fallbackImg(zone.short)} eager sizes="(max-width: 800px) 70vw, 34vw" />}
           </div>
         </div>
-        <div className="phero__media wrap">
-          <Im at={`${at}.img`} eager sizes="100vw" />
-        </div>
-      </section>
-      <section className="sec wrap">
-        <Reveal className="powered">
-          <span className="powered__k">{pl ? 'Partner strefy' : 'Zone partner'}</span>
-          <E at={`${at}.partner`} className="powered__logo" />
-          <p>{pl ? 'Strefa współtworzona przez partnera — jego logo, pokazy i nowości produktowe.' : 'Co-created by our partner — their brand, shows and product launches.'}</p>
-        </Reveal>
       </section>
       <section className="sec wrap">
         <Head eyebrow={pl ? 'Kogo spotkasz' : 'Who you’ll meet'} title={pl ? 'Wystawcy' : 'Exhibitors'} />
-        <div className="cat">{S.exhibitors.map((e, i) => (e.zone === zone.short ? <ExhibitorCard key={i} i={i} /> : null))}</div>
+        {S.exhibitors.some((e) => e.zone === zone.short) ? (
+          <div className="cat">{S.exhibitors.map((e, i) => (e.zone === zone.short ? <ExhibitorCard key={i} i={i} /> : null))}</div>
+        ) : (
+          <Reveal className="zone-empty">
+            <div className="zone-empty__media">
+              <Img name="kvc-brush-trio" sizes="(max-width: 800px) 100vw, 40vw" />
+            </div>
+            <div className="zone-empty__copy">
+              <h3 className="h2">{pl ? 'Lista wystawców wkrótce' : 'Exhibitor list coming soon'}</h3>
+              <p className="muted">
+                {pl
+                  ? `Marki tej strefy ogłosimy w najbliższych tygodniach. Chcesz pokazać swoją markę w strefie ${t(zone.name, l)}? Zapytaj o stoisko.`
+                  : `We will announce the brands of this zone in the coming weeks. Want to show your brand in the ${t(zone.name, l)}? Ask about a stand.`}
+              </p>
+              <Btn to={pageHref(l, 'exhibit')} variant="pink">
+                {pl ? 'Zapytaj o stoisko' : 'Ask about a stand'}
+              </Btn>
+            </div>
+          </Reveal>
+        )}
         <div className="ad-wrap">
           <AdSlot slot="zone" />
         </div>
