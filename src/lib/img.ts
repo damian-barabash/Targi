@@ -49,7 +49,7 @@ const BUILTIN_FOCUS: Record<string, [number, number]> = {
   'hj-arms': [50, 20],
   'hj-white': [55, 25],
   'hj-white-crop': [40, 30],
-  'hj-chin': [40, 30],
+  'hj-chin': [20, 30],
   'hj-blue': [45, 25],
   'hj-bw': [50, 25],
   'hj-bw-tee': [50, 25],

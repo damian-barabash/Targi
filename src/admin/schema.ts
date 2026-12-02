@@ -133,7 +133,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
       { name: 'imgName', label: 'Imię i nazwisko na zdjęciu', type: 't', half: true },
       btn('btn1', 'Przycisk główny'), btn('btn2', 'Drugi przycisk'), { name: 'countdownLabel', label: 'Podpis odliczania', type: 't' },
     ],
-    make: () => ({ headline: TT('Spotkajmy się *w Rzeszowie*', 'See you *in Rzeszów*'), img: 'hj-black', imgAlt: 'Harry Jefferson', imgCaption: TT('Ambasador OH Targi', 'OH Targi ambassador'), imgName: TT('Harry Jefferson', 'Harry Jefferson'), countdownLabel: TT('Do otwarcia', 'Opens in'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: TT('Zostań wystawcą', 'Become an exhibitor'), link: 'page:exhibit' } }),
+    make: () => ({ headline: TT('Spotkajmy się *w Rzeszowie*', 'See you *in Rzeszów*'), img: 'hj-chin', imgAlt: 'Harry Jefferson', imgCaption: TT('Ambasador OH Targi', 'OH Targi ambassador'), imgName: TT('Harry Jefferson', 'Harry Jefferson'), countdownLabel: TT('Do otwarcia', 'Opens in'), btn1: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, btn2: { label: TT('Zostań wystawcą', 'Become an exhibitor'), link: 'page:exhibit' } }),
   },
   tickets: {
     label: 'Bilety — karty', group: 'Targi', icon: 'ticket', desc: 'Karty biletów z cenami', source: { label: 'Ceny i rodzaje edytujesz w „Bilety”', to: 'c/tickets' },
