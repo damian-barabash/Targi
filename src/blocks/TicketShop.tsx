@@ -193,7 +193,7 @@ export default function TicketShop({ at, p }: BP) {
 
           {/* Masterclass — osobne bilety z limitem miejsc */}
           <div className="cfg__step">
-            <p className="cfg__k">{pl ? 'Masterclass — osobne bilety, limit miejsc' : 'Masterclass — separate tickets, limited seats'}</p>
+            <p className="cfg__k">{pl ? 'Masterclass: osobne bilety, limit miejsc' : 'Masterclass: separate tickets, limited seats'}</p>
             {MASTERCLASSES.map((m) => (
               <div key={m.id} className="line">
                 <div className="line__info">
@@ -243,7 +243,7 @@ export default function TicketShop({ at, p }: BP) {
                   </span>
                 </li>
               ))}
-              {!cart.length && <li className="sum__empty">{pl ? 'Koszyk jest pusty — wybierz bilet i kliknij „Dodaj do koszyka”.' : 'Your basket is empty — configure a ticket.'}</li>}
+              {!cart.length && <li className="sum__empty">{pl ? 'Koszyk jest pusty. Wybierz bilet i kliknij „Dodaj do koszyka”.' : 'Your basket is empty. Configure a ticket.'}</li>}
             </ul>
             <label className="field sum__promo">
               <span className="field__label">{pl ? 'Kod rabatowy' : 'Promo code'}</span>

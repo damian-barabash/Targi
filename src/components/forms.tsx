@@ -179,7 +179,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
   if (status === 'ok')
     return (
       <p className={`nl__ok ${dark ? 'nl__ok--dark' : ''}`} role="status">
-        {l === 'pl' ? 'Dziękujemy! Jesteś na liście — damy znać o starcie sprzedaży.' : 'Thank you! You’re on the list — we’ll let you know when sales open.'}
+        {l === 'pl' ? 'Dziękujemy! Jesteś na liście, damy znać o starcie sprzedaży.' : 'Thank you! You’re on the list. We’ll let you know when sales open.'}
       </p>
     )
 

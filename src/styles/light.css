@@ -636,3 +636,50 @@
 .on-dark .ohmark b {
   color: var(--cream);
 }
+
+/* ───────── v7.1: bez ozdobnych kresek (uwaga klientek 02.12 — „kreski wskazują na AI”) ───────── */
+.kicker::before,
+.on-dark .kicker::before {
+  content: none;
+  display: none;
+}
+.kicker {
+  gap: 0;
+}
+.rule,
+.on-dark .rule,
+.amb .rule,
+.zone .rule,
+.poster .rule {
+  display: none;
+}
+.shead__row,
+.people__head,
+.pstrip,
+.phero6__meta,
+.hero3__meta {
+  border-top: 0;
+}
+.phero6 {
+  border-bottom: 0;
+}
+
+/* trzy plakaty obok siebie; na telefonie przewijane w bok zamiast trzech pełnych ekranów */
+@media (max-width: 700px) {
+  .promo--3 {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .promo--3::-webkit-scrollbar {
+    display: none;
+  }
+  .promo--3 .promo__item {
+    scroll-snap-align: start;
+  }
+}

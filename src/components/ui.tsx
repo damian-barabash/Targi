@@ -130,7 +130,7 @@ export function Countdown({ labels }: { labels: { days: string; hours: string; m
   const m = Math.floor((diff % 3_600_000) / 60_000)
   const cell = (v: number, l: string) => (
     <div className="count__cell">
-      <span className="count__num">{now === null ? '—' : String(v).padStart(2, '0')}</span>
+      <span className="count__num">{now === null ? '00' : String(v).padStart(2, '0')}</span>
       <span className="count__lbl">{l}</span>
     </div>
   )

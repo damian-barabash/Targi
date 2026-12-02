@@ -19,7 +19,7 @@ export const ui = {
   hours: { pl: 'godz.', en: 'hrs' },
   minutes: { pl: 'min', en: 'min' },
   sample: {
-    pl: 'Wersja robocza — teksty, ceny i zdjęcia są przykładowe.',
-    en: 'Draft — texts, prices and photos are placeholders.',
+    pl: 'Wersja robocza: teksty, ceny i zdjęcia są przykładowe.',
+    en: 'Draft: texts, prices and photos are placeholders.',
   },
 } satisfies Record<string, unknown>
