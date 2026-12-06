@@ -2,7 +2,7 @@ import { RT, S } from '../content/site'
 
 const BASE = import.meta.env.BASE_URL
 /** Starsze zdjęcia z niestandardowymi szerokościami. */
-const LEGACY_WIDE: Record<string, number[]> = { 'strip-show': [800, 1400, 2800], 'kv-spotkajmy': [800, 1600, 2800], 'kv-partner': [800, 1600, 2800], 'kv-wystawca': [800, 1600, 2800], 'kv-spotkajmy-hj': [800, 1600, 2800] }
+const LEGACY_WIDE: Record<string, number[]> = { 'strip-show': [800, 1400, 2800], 'kv-spotkajmy': [800, 1600, 2800], 'kv-partner': [800, 1600, 2800], 'kv-wystawca': [800, 1600, 2800], 'kv-spotkajmy-hj': [800, 1600, 2800], 'hj-stage-wide': [800, 1600, 2400] }
 
 /** ref: nazwa z public/img, "media:<id>" z biblioteki mediów albo pełny adres. */
 export function imgSrc(ref: string, w = 1600): string {
@@ -38,10 +38,14 @@ const BUILTIN_FOCUS: Record<string, [number, number]> = {
   'hj-black': [50, 22],
   'hj-stage': [55, 30],
   'hj-backstage': [45, 30],
+  'hj-backstage-v': [50, 30],
+  'hj-stage-wide': [64, 40],
   'hj-lashes': [55, 35],
-  'hj-motion': [50, 30],
+  'hj-motion': [50, 20],
   'ev-crowd': [50, 45],
-  'ev-stage': [60, 50],
+  'news-wash': [50, 54],
+  'news-facial': [50, 30],
+  'ev-stage': [55, 50],
   'ev-show': [55, 45],
   'reel-poster': [50, 50],
   'kvc-brush-trio': [45, 40],
@@ -65,7 +69,7 @@ const BUILTIN_FOCUS: Record<string, [number, number]> = {
   'z-makeup': [45, 35],
   'z-nails': [50, 50],
   'z-cosmetology': [40, 50],
-  'z-barber': [60, 35],
+  'z-barber': [84, 35],
 }
 
 /** Proporcje wbudowanych grafik kampanii (żeby miejsce było zarezerwowane przed wczytaniem). */

@@ -1,13 +1,13 @@
 // Bloki, z których składają się strony. Każdy blok czyta swoje pola spod ścieżki `at`
 // (np. "pages.0.blocks.3.props") — ta sama ścieżka służy do edycji „na miejscu” w panelu.
-import { useEffect, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { t, ui, type Locale } from '../i18n'
 import { S } from '../content/site'
 import type { Masterclass } from '../content/types'
 import { getIn } from '../lib/path'
 import { date, price } from '../lib/format'
-import { link, pageHref, postHref, zoneHref } from '../lib/link'
+import { faceByName, faceHasPage, faceHref, link, pageHref, postHref, zoneHref } from '../lib/link'
 import { AdSlot, Arrow, BannerSlot, Btn, Countdown, Img, More, Reveal, bannersFor, useLocale } from '../components/ui'
 import { LeadForm, NewsletterForm, leadFields, type LeadKind } from '../components/forms'
 import { E, Im, Paras, rich, useEdit } from './edit'
@@ -176,7 +176,13 @@ function Hero({ at, p }: BP) {
       </div>
       <div className="hero3__count wrap">
         <E at={`${at}.countdownLabel`} className="hero3__count-l" />
-        <Countdown labels={{ days: t(ui.days, l), hours: t(ui.hours, l), minutes: t(ui.minutes, l) }} />
+        <Countdown
+          labels={{
+            days: t(ui.days, l),
+            hours: t(ui.hours, l),
+            minutes: t(ui.minutes, l),
+          }}
+        />
       </div>
     </section>
   )
@@ -235,11 +241,15 @@ function Tickets({ at, p }: BP) {
               </div>
               <E at={`tickets.${i}.note`} as="p" className="ticket__note" />
               <p className="ticket__price">{price(tk.price, l)}</p>
-              <ul className="ticket__perks">
-                {tk.perks.map((_, j) => (
-                  <E key={j} at={`tickets.${i}.perks.${j}`} as="li" />
-                ))}
-              </ul>
+              {ed ? (
+                <ul className="ticket__perks">
+                  {tk.perks.map((_, j) => (
+                    <E key={j} at={`tickets.${i}.perks.${j}`} as="li" />
+                  ))}
+                </ul>
+              ) : (
+                <Perks items={tk.perks.map((x) => t(x, l)).filter(Boolean)} />
+              )}
               {soon || over ? (
                 <span className="btn btn--outline" aria-disabled="true">
                   <span>{soon ? `${l === 'pl' ? 'Sprzedaż od' : 'On sale from'} ${date(tk.saleFrom!, l)}` : l === 'pl' ? 'Sprzedaż zakończona' : 'Sales closed'}</span>
@@ -257,14 +267,60 @@ function Tickets({ at, p }: BP) {
   )
 }
 
+/** Co zawiera pakiet: pierwsze punkty widać od razu, reszta pod strzałką. „Nazwa – opis” → pogrubiona nazwa i opis pod nią. */
+const PERKS_SHOWN = 4
+function Perks({ items }: { items: string[] }) {
+  const l = useLocale()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const more = items.length - PERKS_SHOWN
+  const fold = more > 1
+  const row = (x: string, j: number) => {
+    const m = x.match(/^(.{3,70}?)\s+[–—-]\s+(.+)$/s)
+    return (
+      <li key={j} hidden={fold && !open && j >= PERKS_SHOWN ? true : undefined}>
+        {m ? (
+          <>
+            <b className="perk__t">{m[1]}</b>
+            <span className="perk__d">{m[2]}</span>
+          </>
+        ) : (
+          x
+        )}
+      </li>
+    )
+  }
+  return (
+    <div className="ticket__inc">
+      <ul className="ticket__perks" id={id}>
+        {items.map(row)}
+      </ul>
+      {fold && (
+        <button type="button" className={`perks__more ${open ? 'is-open' : ''}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((x) => !x)}>
+          <span>{open ? (l === 'pl' ? 'Zwiń listę' : 'Show less') : l === 'pl' ? `Co jeszcze zawiera pakiet (+${more})` : `Everything included (+${more})`}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** Opis osoby: kilka linijek, reszta po kliknięciu „Czytaj więcej”. */
-function Bio({ at, clamp = true }: { at: string; clamp?: boolean }) {
+export function Bio({ at, clamp = true, short = false }: { at: string; clamp?: boolean; short?: boolean }) {
   const l = useLocale()
   const ed = useEdit()
   const [open, setOpen] = useState(false)
   const v = getIn(S, at)
   const text = String((v && typeof v === 'object' ? v[l] : v) ?? '')
   if (!text && !ed) return null
+  if (short && !ed)
+    return (
+      <div className="bio">
+        <p>{text.split(/\n{2,}/)[0]}</p>
+      </div>
+    )
   const long = clamp && text.length > 220
   return (
     <div className={`bio ${long && !open && !ed ? 'bio--clamp' : ''}`}>
@@ -324,7 +380,17 @@ function Faces({ at, p }: BP) {
                 </div>
                 <E at={`faces.${i}.role`} as="p" className="person__role" />
                 <E at={`faces.${i}.name`} as="h4" className="person__name" />
-                <Bio at={`faces.${i}.bio`} />
+                {faceHasPage(f) && !ed ? (
+                  <>
+                    <Bio at={`faces.${i}.bio`} clamp={false} short />
+                    <Link to={faceHref(l, f)} className="mc2__more">
+                      {l === 'pl' ? 'Czytaj więcej' : 'Read more'}
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </>
+                ) : (
+                  <Bio at={`faces.${i}.bio`} />
+                )}
               </Reveal>
             ))}
           </div>
@@ -519,50 +585,78 @@ export function SeatsBar({ m }: { m: Masterclass }) {
 /** Czy na warsztat można się już zapisać (jest cena i miejsca). */
 export const mcOpen = (m: Masterclass) => m.price > 0 && m.seats > 0
 
-function Masterclasses({ at, p }: BP) {
+/** Karta warsztatu: zdjęcie prowadzącego, termin, opis, prowadzący (z linkiem do jego podstrony), miejsca i cena. */
+export function McCard({ i, onPerson = false }: { i: number; /** karta na podstronie prowadzącego: bez biogramu i linku do niej */ onPerson?: boolean }) {
   const l = useLocale()
   const ed = useEdit()
   const pl = l === 'pl'
+  const m = S.masterclasses[i]
+  const person = onPerson ? undefined : faceByName(m.host)
+  return (
+    <Reveal as="article" delay={(i % 3) * 60} className="mc2">
+      <div className="mc2__media">
+        {person && !ed ? (
+          <Link to={faceHref(l, person)} aria-label={`${pl ? 'O prowadzącym' : 'About'}: ${m.host}`} tabIndex={-1}>
+            <Im at={`masterclasses.${i}.img`} sizes="(max-width: 800px) 100vw, 40vw" alt={m.host} />
+          </Link>
+        ) : (
+          <Im at={`masterclasses.${i}.img`} sizes="(max-width: 800px) 100vw, 40vw" alt={m.host} />
+        )}
+      </div>
+      <div className="mc2__body">
+        <p className="mc2__when">
+          {has(m.day, l) && <span>{t(m.day, l)}</span>}
+          <span>{m.time || (pl ? 'Termin wkrótce' : 'Time to be announced')}</span>
+        </p>
+        <E at={`masterclasses.${i}.title`} as="h3" className="mc2__title" />
+        {(has(m.desc, l) || ed) && <Bio at={`masterclasses.${i}.desc`} />}
+        {(m.host || ed) && (
+          <div className="mc2__host">
+            <p className="mc2__k">{pl ? 'Prowadzi' : 'Led by'}</p>
+            {person && !ed ? (
+              <p className="mc2__name">
+                <Link to={faceHref(l, person)}>{m.host}</Link>
+              </p>
+            ) : (
+              <E at={`masterclasses.${i}.host`} as="p" className="mc2__name" />
+            )}
+            {(has(m.hostRole, l) || ed) && <E at={`masterclasses.${i}.hostRole`} as="p" className="mc2__role" />}
+            {!onPerson && (has(m.hostBio, l) || ed) && <Bio at={`masterclasses.${i}.hostBio`} clamp={!person} short={Boolean(person)} />}
+            {person && !ed && (
+              <Link to={faceHref(l, person)} className="mc2__more">
+                {pl ? `Poznaj ${/a$/i.test(m.host.split(' ')[0]) ? 'prowadzącą' : 'prowadzącego'}` : 'Meet the host'}
+                <span aria-hidden="true">→</span>
+              </Link>
+            )}
+          </div>
+        )}
+        <SeatsBar m={m} />
+        <div className="mc__foot">
+          <span className="mc__price">{m.price > 0 ? price(m.price, l) : pl ? 'Cena wkrótce' : 'Price coming soon'}</span>
+          {!mcOpen(m) ? (
+            <span className="muted">{pl ? 'Zapisy wkrótce' : 'Booking opens soon'}</span>
+          ) : m.left > 0 ? (
+            <Btn to={`${pageHref(l, 'tickets')}#kup`} variant="pink">
+              {pl ? 'Zapisz się' : 'Book'}
+            </Btn>
+          ) : (
+            <span className="muted">{t(ui.soldOut, l)}</span>
+          )}
+        </div>
+      </div>
+    </Reveal>
+  )
+}
+
+function Masterclasses({ at, p }: BP) {
+  const ed = useEdit()
   if (!S.masterclasses.length) return ed ? <Hidden what="Masterclass" where="Masterclass" /> : null
   const body = (
     <>
       <Head at={at} p={p} />
       <div className={`mc2-list ${S.masterclasses.length > 2 ? 'mc2-list--grid' : ''}`}>
         {S.masterclasses.map((m, i) => (
-          <Reveal as="article" key={m.id} delay={i * 60} className="mc2">
-            <div className="mc2__media">
-              <Im at={`masterclasses.${i}.img`} sizes="(max-width: 800px) 100vw, 40vw" alt={m.host} />
-            </div>
-            <div className="mc2__body">
-              <p className="mc2__when">
-                {has(m.day, l) && <span>{t(m.day, l)}</span>}
-                <span>{m.time || (pl ? 'Termin wkrótce' : 'Time to be announced')}</span>
-              </p>
-              <E at={`masterclasses.${i}.title`} as="h3" className="mc2__title" />
-              {(has(m.desc, l) || ed) && <Bio at={`masterclasses.${i}.desc`} />}
-              {(m.host || ed) && (
-                <div className="mc2__host">
-                  <p className="mc2__k">{pl ? 'Prowadzi' : 'Led by'}</p>
-                  <E at={`masterclasses.${i}.host`} as="p" className="mc2__name" />
-                  {(has(m.hostRole, l) || ed) && <E at={`masterclasses.${i}.hostRole`} as="p" className="mc2__role" />}
-                  {(has(m.hostBio, l) || ed) && <Bio at={`masterclasses.${i}.hostBio`} />}
-                </div>
-              )}
-              <SeatsBar m={m} />
-              <div className="mc__foot">
-                <span className="mc__price">{m.price > 0 ? price(m.price, l) : pl ? 'Cena wkrótce' : 'Price coming soon'}</span>
-                {!mcOpen(m) ? (
-                  <span className="muted">{pl ? 'Zapisy wkrótce' : 'Booking opens soon'}</span>
-                ) : m.left > 0 ? (
-                  <Btn to={`${pageHref(l, 'tickets')}#kup`} variant="pink">
-                    {pl ? 'Zapisz się' : 'Book'}
-                  </Btn>
-                ) : (
-                  <span className="muted">{t(ui.soldOut, l)}</span>
-                )}
-              </div>
-            </div>
-          </Reveal>
+          <McCard key={m.id} i={i} />
         ))}
       </div>
     </>
@@ -1138,7 +1232,17 @@ function Promo({ at, p }: BP) {
     <section className={`promo wrap promo--${Math.min(items.length, 3)}`}>
       {has(p.heading, l) && <h1 className="sr-only">{t(p.heading, l)}</h1>}
       {items.map((x, i) => (
-        <Reveal key={i} delay={i * 70} className="promo__item" style={{ '--ar': builtinAr(x.img) || imgMeta(x.img ?? '')?.ar || undefined, '--arm': builtinAr(x.imgMobile) || imgMeta(x.imgMobile ?? '')?.ar || undefined } as CSSProperties}>
+        <Reveal
+          key={i}
+          delay={i * 70}
+          className="promo__item"
+          style={
+            {
+              '--ar': builtinAr(x.img) || imgMeta(x.img ?? '')?.ar || undefined,
+              '--arm': builtinAr(x.imgMobile) || imgMeta(x.imgMobile ?? '')?.ar || undefined,
+            } as CSSProperties
+          }
+        >
           <Go to={ed ? '' : link(l, x.link)} className="promo__link" label={t(x.alt, l) || undefined}>
             <picture>
               {!ed && x.imgMobile && <source media="(max-width: 700px)" srcSet={imgSet(x.imgMobile, true)} sizes="100vw" />}

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { t } from '../i18n'
 import { S } from '../content/site'
 import { date } from '../lib/format'
-import { pageHref, zoneHref } from '../lib/link'
+import { faceHasPage, faceHref, pageHref, zoneHref } from '../lib/link'
 import { AdSlot, Btn, Img, Reveal, Seo, useLocale } from '../components/ui'
-import { ExhibitorCard, NewsGrid, fallbackImg } from '../blocks/blocks'
+import { Bio, ExhibitorCard, McCard, NewsGrid, fallbackImg } from '../blocks/blocks'
 import { E, Im, Paras } from '../blocks/edit'
 
 function Head({ eyebrow, title }: { eyebrow: string; title: string }) {
@@ -93,6 +93,77 @@ export function ZonePage({ index }: { index: number }) {
           </div>
         </div>
       </section>
+    </>
+  )
+}
+
+/** Podstrona osoby (ambasador, prowadzący masterclass, gość): duży portret, pełny biogram, jej warsztaty. */
+export function FacePage({ index }: { index: number }) {
+  const l = useLocale()
+  const pl = l === 'pl'
+  const f = S.faces[index]
+  if (!f) return null
+  const at = `faces.${index}`
+  const norm = (x: string) => x.trim().toLowerCase()
+  const mcs = S.masterclasses.map((m, i) => ({ m, i })).filter(({ m }) => norm(m.host) === norm(f.name))
+  const others = S.faces.filter((x) => x !== f && faceHasPage(x))
+  const bio = f.bio ? t(f.bio, l) : ''
+  const fem = /a$/i.test(f.name.split(' ')[0])
+  return (
+    <>
+      <Seo title={`${f.name} · ${t(f.role, l)}`} description={bio.replace(/\s+/g, ' ').slice(0, 155)} image={f.img} />
+      <section className="amb amb--page">
+        <div className="amb__in wrap">
+          <Reveal className="amb__media">
+            <Im at={`${at}.img`} eager sizes="(max-width: 860px) 90vw, 40vw" alt={f.name} />
+          </Reveal>
+          <Reveal className="amb__copy" delay={80}>
+            <p className="person-page__k">
+              <Link to={pageHref(l, 'program')}>{pl ? 'Program' : 'Programme'}</Link>
+              <span aria-hidden="true"> / </span>
+              {f.ambassador ? (pl ? 'Ambasador' : 'Ambassador') : mcs.length ? (pl ? (fem ? 'Prowadząca masterclass' : 'Prowadzący masterclass') : 'Masterclass host') : pl ? 'Twarze targów' : 'Faces of the expo'}
+            </p>
+            <E at={`${at}.name`} as="h1" className="amb__name" />
+            <E at={`${at}.role`} as="p" className="amb__role" />
+            <Bio at={`${at}.bio`} clamp={false} />
+            <div className="btn-row">
+              {mcs.length > 0 ? (
+                <Btn to="#warsztaty" variant="pink">
+                  {pl ? 'Zobacz masterclass' : 'See the masterclass'}
+                </Btn>
+              ) : (
+                <Btn to={pageHref(l, 'tickets')} variant="pink">
+                  {pl ? 'Kup bilet' : 'Buy a ticket'}
+                </Btn>
+              )}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+      {mcs.length > 0 && (
+        <section className="sec wrap" id="warsztaty">
+          <Head eyebrow={pl ? `Prowadzi ${f.name}` : `Led by ${f.name}`} title="Masterclass" />
+          <div className="mc2-list">
+            {mcs.map(({ m, i }) => (
+              <McCard key={m.id} i={i} onPerson />
+            ))}
+          </div>
+        </section>
+      )}
+      {others.length > 0 && (
+        <section className="sec sec--tint">
+          <div className="wrap">
+            <Head eyebrow={pl ? 'Zobacz także' : 'See also'} title={pl ? 'Twarze targów' : 'Faces of the expo'} />
+            <div className="zone-links">
+              {others.map((x) => (
+                <Link key={x.name} to={faceHref(l, x)} className="chip chip--lg">
+                  {x.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   )
 }

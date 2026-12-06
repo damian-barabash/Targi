@@ -745,3 +745,8 @@ textarea.in { height: auto; padding: 10px 12px; line-height: 1.5; resize: vertic
 .ml-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 .ml-frame .empty { height: 100%; }
 .ff__l.mt { margin-top: 16px; }
+/* bloki w edytorze nie mogą rozpychać karty (długie podglądy w jednej linii) */
+.ml__main > *, .ml-blocks, .ml-b, .ml-b__head { min-width: 0; max-width: 100%; }
+.ml-blocks { grid-template-columns: minmax(0, 1fr); }
+.ml-b { overflow: hidden; }
+.ml .card__body, .ml .card > * { min-width: 0; }

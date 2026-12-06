@@ -415,7 +415,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     fields: [
       { name: 'title', label: 'Tytuł warsztatu', type: 't' },
       { name: 'desc', label: 'Opis warsztatu', type: 'tarea', help: 'Czego uczestnicy się nauczą. Pusta linia = nowy akapit.' },
-      { name: 'host', label: 'Prowadzi (imię i nazwisko)', type: 'str', half: true }, { name: 'hostRole', label: 'Kim jest prowadzący (krótko)', type: 't', half: true, help: 'Np. Makeup artist, Stylistka włosów.' },
+      { name: 'host', label: 'Prowadzi (imię i nazwisko)', type: 'str', half: true, help: 'Jeśli ta osoba jest w „Twarze” z biogramem, imię i zdjęcie prowadzą do jej podstrony.' }, { name: 'hostRole', label: 'Kim jest prowadzący (krótko)', type: 't', half: true, help: 'Np. Makeup artist, Stylistka włosów.' },
       { name: 'hostBio', label: 'Biogram prowadzącego', type: 'tarea', help: 'Jak u ambasadora: doświadczenie, osiągnięcia, z kim pracował(a). Pusta linia = nowy akapit. Długi tekst zwija się w „Czytaj więcej”.' },
       { name: 'img', label: 'Zdjęcie prowadzącego (pionowe)', type: 'img', help: 'Kadr ustawia się po twarzy. Możesz go poprawić w „Media”: kliknij zdjęcie i wskaż twarz.' },
       { name: 'day', label: 'Dzień', type: 't', half: true }, { name: 'time', label: 'Godziny', type: 'str', half: true, help: 'Puste = „Termin wkrótce”.' },
@@ -435,7 +435,8 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'name', label: 'Imię i nazwisko', type: 'str', half: true, help: 'Tylko imię i nazwisko — opis wpisz niżej w „Kim jest”.' },
       { name: 'role', label: 'Rola (krótko)', type: 't', half: true, help: 'Np. Ambasador · makeup artist, Prelegentka, Gwiazda wieczoru.' },
       { name: 'ambassador', label: 'Ambasador (duża sekcja na górze)', type: 'bool' },
-      { name: 'bio', label: 'Kim jest (opis / biogram)', type: 'tarea', help: 'Pusta linia = nowy akapit.' },
+      { name: 'bio', label: 'Kim jest (opis / biogram)', type: 'tarea', help: 'Pusta linia = nowy akapit. Osoba z biogramem dostaje własną podstronę /twarze/imie-nazwisko/, a jej imię na karcie masterclass staje się linkiem.' },
+      { name: 'slug', label: 'Adres podstrony (opcjonalnie)', type: 'str', half: true, help: 'Puste = z imienia i nazwiska, np. anna-zielinska.' },
       { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' },
     ],
   },

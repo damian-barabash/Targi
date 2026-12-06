@@ -1099,3 +1099,124 @@
     height: 36px;
   }
 }
+
+/* ───────── v9 (2026-12-06): bilety z listą pod strzałką ───────── */
+.ticket__inc {
+  flex: 1;
+  margin: 0 0 26px;
+}
+.ticket__inc .ticket__perks {
+  margin: 0;
+  flex: none;
+}
+.ticket__perks li[hidden] {
+  display: none;
+}
+.perk__t {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.perk__d {
+  display: block;
+  margin-top: 2px;
+  color: var(--accent-ink);
+  font-size: 0.93em;
+  line-height: 1.45;
+}
+.perks__more {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+.perks__more svg {
+  transition: transform 0.25s ease;
+}
+.perks__more.is-open svg {
+  transform: rotate(180deg);
+}
+.perks__more:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* podstrona osoby (/twarze/<imie-nazwisko>/): jak sekcja ambasadora, z pełnym biogramem */
+.amb--page {
+  padding-top: 60px;
+}
+.amb--page .amb__in {
+  align-items: start;
+}
+.amb--page .amb__media {
+  position: sticky;
+  top: 96px;
+}
+.amb--page .amb__name {
+  font-size: clamp(38px, 5vw, 76px);
+}
+.amb--page .btn-row {
+  margin-top: 26px;
+}
+.person-page__k {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.person-page__k a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 860px) {
+  .amb--page .amb__in {
+    grid-template-columns: 1fr;
+  }
+  .amb--page .amb__media {
+    position: relative;
+    top: 0;
+    max-width: 460px;
+  }
+}
+/* masterclass: link do podstrony prowadzącego */
+.mc2__name a {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 0.25s ease;
+}
+.mc2__name a:hover {
+  background-size: 100% 1.5px;
+}
+.mc2__media a {
+  display: block;
+  height: 100%;
+}
+.mc2__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+.mc2__more span {
+  transition: transform 0.2s ease;
+}
+.mc2__more:hover span {
+  transform: translateX(3px);
+}

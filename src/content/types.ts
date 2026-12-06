@@ -41,7 +41,7 @@ export type TicketDay = { id: string; label: T; date: string }
 export type Catering = { pricePerDay: number; name: T; desc: T }
 export type PromoCode = { code: string; kind: 'percent' | 'amount'; value: number; limit?: number; from?: string; to?: string; active?: boolean }
 /** Osoba wydarzenia. ambassador = duża sekcja „Ambasador” z biogramem; reszta = artyści, prelegenci, gwiazdy. */
-export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean }
+export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean; /** adres podstrony osoby, np. anna-zielinska (puste = z imienia) */ slug?: string }
 export type Zone = { slug: T; name: T; short: string; img: string; lead: T; partner: string }
 export type Masterclass = {
   id: string; title: T; host: string; day: T; time: string; price: number; seats: number; left: number; img: string

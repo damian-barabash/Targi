@@ -3,9 +3,9 @@ import type { RouteRecord } from 'vite-react-ssg'
 import Layout from './components/Layout'
 import { LOCALES, type Locale } from './i18n'
 import { S } from './content/site'
-import { pageHref, postHref, zoneHref } from './lib/link'
+import { faceHasPage, faceHref, pageHref, postHref, zoneHref } from './lib/link'
 import PageView from './blocks/PageView'
-import { NotFound, PostPage, ZonePage } from './pages/Pages'
+import { FacePage, NotFound, PostPage, ZonePage } from './pages/Pages'
 import TicketPage from './pages/TicketPage'
 
 /**
@@ -42,6 +42,7 @@ const darkTop = (_id: string) => false
 const pages: Page[] = [
   ...S.pages.map((p): Page => ({ path: (l) => pageHref(l, p.id), el: <PageView id={p.id} />, plain: p.plain, dark: darkTop(p.id) })),
   ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} />, dark: false })),
+  ...S.faces.map((f, i): Page | null => (faceHasPage(f) ? { path: (l) => faceHref(l, f), el: <FacePage index={i} />, dark: false } : null)).filter((x): x is Page => !!x),
   ...S.posts.map((p, i): Page | null => (p.draft ? null : { path: (l) => postHref(l, p), el: <PostPage index={i} />, plain: true })).filter((x): x is Page => !!x),
 ]
 
