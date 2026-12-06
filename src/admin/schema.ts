@@ -288,14 +288,15 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
     make: () => ({ headline: TT('Zarezerwuj *ten weekend*', 'Save *the weekend*'), text: T0(), btn: { label: TT('Kup bilet', 'Buy a ticket'), link: 'page:tickets' }, more: { label: T0(), link: '' }, img: 'kvc-brush-trio', imgAlt: '', dark: false }),
   },
   video: {
-    label: 'Wideo', group: 'Podstawowe', icon: 'image', desc: 'Krótki film bez dźwięku, odtwarzany w pętli (np. ambasador na scenie)',
+    label: 'Wideo', group: 'Podstawowe', icon: 'image', desc: 'Film z odtwarzaczem: w tle krótka pętla bez dźwięku, przycisk „Odtwórz” włącza wersję z muzyką',
     fields: [
       ...HEAD,
-      { name: 'src', label: 'Plik wideo (MP4)', type: 'str', help: 'Ścieżka do pliku na stronie, np. video/harry-stage.mp4. Najlepiej 10–20 s, bez dźwięku, do 5 MB.' },
+      { name: 'src', label: 'Pętla w tle (MP4, bez dźwięku)', type: 'str', help: 'Ścieżka do pliku na stronie, np. video/harry-stage.mp4. Najlepiej 10–20 s, do 5 MB.' },
+      { name: 'film', label: 'Film z dźwiękiem (MP4)', type: 'str', help: 'Włącza się po kliknięciu „Odtwórz film”, np. video/harry-stage-film.mp4. Puste = tylko pętla bez przycisku.' },
       { name: 'poster', label: 'Kadr zastępczy', type: 'img', help: 'Pokazywany przed wczytaniem filmu i przy ograniczonym ruchu.' },
       { name: 'caption', label: 'Podpis pod filmem', type: 't' },
     ],
-    make: () => ({ title: TT('Na scenie', 'On stage'), eyebrow: TT('Harry Jefferson na żywo', 'Harry Jefferson live'), text: T0(), src: 'video/harry-stage.mp4', poster: 'reel-poster', caption: T0() }),
+    make: () => ({ title: TT('Na scenie', 'On stage'), eyebrow: TT('Harry Jefferson na żywo', 'Harry Jefferson live'), text: T0(), src: 'video/harry-stage.mp4', film: 'video/harry-stage-film.mp4', poster: 'reel-poster', caption: T0() }),
   },
   posters: {
     label: 'Karty w stylu marki', group: 'Treść', icon: 'cards', desc: 'Plakaty jak grafiki kampanii: bordo i krem, przycisk, zdjęcie w tle',
@@ -410,11 +411,15 @@ export const COLLECTIONS: Record<string, Collection> = {
   masterclasses: {
     key: 'masterclasses', title: 'Masterclass', one: 'warsztat', kind: 'list', desc: 'Warsztaty z osobnymi biletami i limitem miejsc.', name: (x) => x.title?.pl,
     cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Warsztat', get: (x) => x.title?.pl }, { label: 'Prowadzi', get: (x) => x.host }, { label: 'Termin', get: (x) => `${x.day?.pl} ${x.time}` }, { label: 'Cena', get: (x) => zl(x.price), w: '80px' }, { label: 'Miejsca', get: (x) => `${x.left}/${x.seats}`, w: '80px' }],
-    make: () => ({ id: `mc-${Math.random().toString(36).slice(2, 6)}`, title: TT('Nowy warsztat', 'New workshop'), host: '', day: TT('Sobota', 'Saturday'), time: '10:00–12:00', price: 0, seats: 20, left: 20, img: 'mc-seminar' }),
+    make: () => ({ id: `mc-${Math.random().toString(36).slice(2, 6)}`, title: TT('Nowy warsztat', 'New workshop'), desc: T0(), host: '', hostRole: T0(), hostBio: T0(), day: TT('Sobota', 'Saturday'), time: '', price: 0, seats: 0, left: 0, img: '' }),
     fields: [
-      { name: 'title', label: 'Tytuł', type: 't' }, { name: 'host', label: 'Prowadzi', type: 'str', half: true }, { name: 'img', label: 'Zdjęcie', type: 'img', half: true },
-      { name: 'day', label: 'Dzień', type: 't', half: true }, { name: 'time', label: 'Godziny', type: 'str', half: true },
-      { name: 'price', label: 'Cena (zł)', type: 'num', half: true }, { name: 'seats', label: 'Liczba miejsc', type: 'num', half: true }, { name: 'left', label: 'Wolnych miejsc', type: 'num', half: true, help: '0 = „Wyprzedane”. Po podłączeniu płatności liczy się samo.' },
+      { name: 'title', label: 'Tytuł warsztatu', type: 't' },
+      { name: 'desc', label: 'Opis warsztatu', type: 'tarea', help: 'Czego uczestnicy się nauczą. Pusta linia = nowy akapit.' },
+      { name: 'host', label: 'Prowadzi (imię i nazwisko)', type: 'str', half: true }, { name: 'hostRole', label: 'Kim jest prowadzący (krótko)', type: 't', half: true, help: 'Np. Makeup artist, Stylistka włosów.' },
+      { name: 'hostBio', label: 'Biogram prowadzącego', type: 'tarea', help: 'Jak u ambasadora: doświadczenie, osiągnięcia, z kim pracował(a). Pusta linia = nowy akapit. Długi tekst zwija się w „Czytaj więcej”.' },
+      { name: 'img', label: 'Zdjęcie prowadzącego (pionowe)', type: 'img', help: 'Kadr ustawia się po twarzy. Możesz go poprawić w „Media”: kliknij zdjęcie i wskaż twarz.' },
+      { name: 'day', label: 'Dzień', type: 't', half: true }, { name: 'time', label: 'Godziny', type: 'str', half: true, help: 'Puste = „Termin wkrótce”.' },
+      { name: 'price', label: 'Cena (zł)', type: 'num', half: true, help: '0 = „Cena wkrótce”, zapisy jeszcze zamknięte.' }, { name: 'seats', label: 'Liczba miejsc', type: 'num', half: true, help: '0 = „Zapisy wkrótce”.' }, { name: 'left', label: 'Wolnych miejsc', type: 'num', half: true, help: '0 = „Wyprzedane”. Po podłączeniu płatności liczy się samo.' },
     ],
   },
   stats: {

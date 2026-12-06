@@ -1,6 +1,6 @@
 // Bloki, z których składają się strony. Każdy blok czyta swoje pola spod ścieżki `at`
 // (np. "pages.0.blocks.3.props") — ta sama ścieżka służy do edycji „na miejscu” w panelu.
-import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { t, ui, type Locale } from '../i18n'
 import { S } from '../content/site'
@@ -222,7 +222,7 @@ function Tickets({ at, p }: BP) {
   return (
     <section className="sec wrap" id={p.anchor || undefined}>
       <Head at={at} p={p} />
-      <div className="tickets">
+      <div className={`tickets tickets--n${S.tickets.filter((x) => x.active !== false).length}`}>
         {S.tickets.map((tk, i) => {
           if (tk.active === false) return null
           const soon = now && tk.saleFrom && now < Date.parse(tk.saleFrom)
@@ -504,6 +504,7 @@ function Zones({ at, p }: BP) {
 
 export function SeatsBar({ m }: { m: Masterclass }) {
   const l = useLocale()
+  if (!m.seats) return null
   const pct = m.seats ? Math.round(((m.seats - m.left) / m.seats) * 100) : 100
   return (
     <div className={`seats ${m.left === 0 ? 'seats--out' : m.left <= 5 ? 'seats--low' : ''}`}>
@@ -515,28 +516,51 @@ export function SeatsBar({ m }: { m: Masterclass }) {
   )
 }
 
+/** Czy na warsztat można się już zapisać (jest cena i miejsca). */
+export const mcOpen = (m: Masterclass) => m.price > 0 && m.seats > 0
+
 function Masterclasses({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
+  const pl = l === 'pl'
   if (!S.masterclasses.length) return ed ? <Hidden what="Masterclass" where="Masterclass" /> : null
   const body = (
     <>
       <Head at={at} p={p} />
-      <div className="grid3">
+      <div className={`mc2-list ${S.masterclasses.length > 2 ? 'mc2-list--grid' : ''}`}>
         {S.masterclasses.map((m, i) => (
-          <Reveal as="article" key={m.id} delay={i * 60} className="mc">
-            <div className="tile__media tile__media--wide">
-              <Im at={`masterclasses.${i}.img`} sizes="(max-width: 800px) 100vw, 33vw" />
+          <Reveal as="article" key={m.id} delay={i * 60} className="mc2">
+            <div className="mc2__media">
+              <Im at={`masterclasses.${i}.img`} sizes="(max-width: 800px) 100vw, 40vw" alt={m.host} />
             </div>
-            <p className="mc__when">
-              {t(m.day, l)} · {m.time}
-            </p>
-            <E at={`masterclasses.${i}.title`} as="h3" className="h3" />
-            <E at={`masterclasses.${i}.host`} as="p" className="mc__host" />
-            <SeatsBar m={m} />
-            <div className="mc__foot">
-              <span className="mc__price">{price(m.price, l)}</span>
-              {m.left > 0 ? <More to={`${pageHref(l, 'tickets')}#kup`}>{l === 'pl' ? 'Zapisz się' : 'Book'}</More> : <span className="muted">{t(ui.soldOut, l)}</span>}
+            <div className="mc2__body">
+              <p className="mc2__when">
+                {has(m.day, l) && <span>{t(m.day, l)}</span>}
+                <span>{m.time || (pl ? 'Termin wkrótce' : 'Time to be announced')}</span>
+              </p>
+              <E at={`masterclasses.${i}.title`} as="h3" className="mc2__title" />
+              {(has(m.desc, l) || ed) && <Bio at={`masterclasses.${i}.desc`} />}
+              {(m.host || ed) && (
+                <div className="mc2__host">
+                  <p className="mc2__k">{pl ? 'Prowadzi' : 'Led by'}</p>
+                  <E at={`masterclasses.${i}.host`} as="p" className="mc2__name" />
+                  {(has(m.hostRole, l) || ed) && <E at={`masterclasses.${i}.hostRole`} as="p" className="mc2__role" />}
+                  {(has(m.hostBio, l) || ed) && <Bio at={`masterclasses.${i}.hostBio`} />}
+                </div>
+              )}
+              <SeatsBar m={m} />
+              <div className="mc__foot">
+                <span className="mc__price">{m.price > 0 ? price(m.price, l) : pl ? 'Cena wkrótce' : 'Price coming soon'}</span>
+                {!mcOpen(m) ? (
+                  <span className="muted">{pl ? 'Zapisy wkrótce' : 'Booking opens soon'}</span>
+                ) : m.left > 0 ? (
+                  <Btn to={`${pageHref(l, 'tickets')}#kup`} variant="pink">
+                    {pl ? 'Zapisz się' : 'Book'}
+                  </Btn>
+                ) : (
+                  <span className="muted">{t(ui.soldOut, l)}</span>
+                )}
+              </div>
             </div>
           </Reveal>
         ))}
@@ -1409,32 +1433,172 @@ function CtaBanner({ at, p }: BP) {
   )
 }
 
-/** Krótki film bez dźwięku w pętli. Gra tylko na ekranie; przy „ograniczonym ruchu” zostaje kadr zastępczy. */
+const vsrc = (x: string) => (/^(https?:|\/)/.test(x || '') ? x : `${import.meta.env.BASE_URL}${x || ''}`)
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/** Film: w tle pętla bez dźwięku (gra tylko na ekranie), przycisk „Odtwórz film” włącza wersję z muzyką we własnym odtwarzaczu. */
 function VideoBlock({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
-  const [el, setEl] = useState<HTMLVideoElement | null>(null)
+  const pl = l === 'pl'
+  const [loop, setLoop] = useState<HTMLVideoElement | null>(null)
+  const [film, setFilm] = useState<HTMLVideoElement | null>(null)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [mode, setMode] = useState<'loop' | 'play' | 'pause' | 'end'>('loop')
+  const [cur, setCur] = useState(0)
+  const [dur, setDur] = useState(0)
+  const [muted, setMuted] = useState(false)
+  const [full, setFull] = useState(false)
   useEffect(() => {
-    if (!el) return
+    if (!loop || mode !== 'loop') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) el.play().catch(() => {})
-      else el.pause()
+      if (e.isIntersecting) loop.play().catch(() => {})
+      else loop.pause()
     }, { threshold: 0.25 })
-    io.observe(el)
+    io.observe(loop)
     return () => io.disconnect()
-  }, [el])
-  if (!p.src && !ed) return null
-  const src = /^(https?:|\/)/.test(p.src || '') ? p.src : `${import.meta.env.BASE_URL}${p.src || ''}`
+  }, [loop, mode])
+  // metadane mogły się wczytać przed hydratacją (HTML z SSG) — wtedy onLoadedMetadata już nie przyjdzie
+  useEffect(() => {
+    if (film && film.readyState >= 1 && film.duration) setDur(film.duration)
+  }, [film])
+  // film pauzuje się, gdy zniknie z ekranu
+  useEffect(() => {
+    if (!film || mode !== 'play') return
+    const io = new IntersectionObserver(([e]) => !e.isIntersecting && !document.fullscreenElement && film.pause(), { threshold: 0.1 })
+    io.observe(film)
+    return () => io.disconnect()
+  }, [film, mode])
+  useEffect(() => {
+    const on = () => setFull(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  if (!p.src && !p.film && !ed) return null
   const poster = p.poster ? imgSrc(p.poster, 1600) : undefined
+  const hasFilm = Boolean(p.film)
+  const start = () => {
+    loop?.pause()
+    setMode('play')
+    if (!film) return
+    // play() od razu w kliknięciu, inaczej iPhone zablokuje dźwięk
+    film.currentTime = 0
+    film.muted = muted
+    film.play().catch(() => setMode('pause'))
+  }
+  const toggle = () => {
+    if (!film) return
+    if (film.paused) film.play().catch(() => {})
+    else film.pause()
+  }
+  const seek = (e: PointerEvent<HTMLDivElement>) => {
+    if (!film || !dur) return
+    const r = e.currentTarget.getBoundingClientRect()
+    film.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur
+  }
+  const playing = mode === 'play' || mode === 'pause'
   return (
     <section className="sec wrap vid" id={p.anchor || undefined}>
       <Head at={at} p={p} />
-      <Reveal className="vid__frame">
+      <Reveal className={`vid__frame vid--${mode}`}>
         {ed ? (
           <Im at={`${at}.poster`} sizes="(max-width: 900px) 100vw, 80vw" />
         ) : (
-          <video ref={setEl} className="vid__v" src={src} poster={poster} muted loop playsInline preload="none" aria-label={t(p.title, l) || 'Wideo'} />
+          <div className="vid__box" ref={setBox}>
+            {p.src && (
+              <video ref={setLoop} className="vid__v vid__loop" src={vsrc(p.src)} poster={poster} muted loop playsInline preload="none" aria-hidden={hasFilm} tabIndex={-1} />
+            )}
+            {hasFilm && (
+              <video
+                ref={setFilm}
+                className="vid__v vid__film"
+                src={vsrc(p.film)}
+                poster={poster}
+                playsInline
+                preload="metadata"
+                aria-label={t(p.title, l) || 'Film'}
+                onClick={toggle}
+                onPlay={() => setMode('play')}
+                onPause={(e) => !e.currentTarget.ended && setMode('pause')}
+                onEnded={() => setMode('end')}
+                onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+                onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+              />
+            )}
+            {hasFilm && (mode === 'loop' || mode === 'end') && (
+              <button type="button" className="vid__start" onClick={start}>
+                <span className="vid__play" aria-hidden="true">
+                  {mode === 'end' ? (
+                    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+                  )}
+                </span>
+                <span className="vid__label">
+                  <strong>{mode === 'end' ? (pl ? 'Obejrzyj jeszcze raz' : 'Watch again') : pl ? 'Odtwórz film' : 'Play the film'}</strong>
+                  <span>{pl ? 'z muzyką' : 'with music'}{dur ? ` · ${mmss(dur)}` : ''}</span>
+                </span>
+              </button>
+            )}
+            {hasFilm && playing && (
+              <div className="vid__bar">
+                <button type="button" className="vid__btn" onClick={toggle} aria-label={mode === 'play' ? (pl ? 'Pauza' : 'Pause') : pl ? 'Odtwórz' : 'Play'}>
+                  {mode === 'play' ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+                  )}
+                </button>
+                <span className="vid__time">{mmss(cur)} / {mmss(dur)}</span>
+                <div
+                  className="vid__track"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={pl ? 'Postęp filmu' : 'Progress'}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(dur)}
+                  aria-valuenow={Math.round(cur)}
+                  onPointerDown={seek}
+                  onKeyDown={(e) => {
+                    if (!film) return
+                    if (e.key === 'ArrowRight') film.currentTime = Math.min(dur, cur + 2)
+                    if (e.key === 'ArrowLeft') film.currentTime = Math.max(0, cur - 2)
+                  }}
+                >
+                  <span style={{ width: `${dur ? (cur / dur) * 100 : 0}%` }} />
+                </div>
+                <button
+                  type="button"
+                  className="vid__btn"
+                  onClick={() => {
+                    if (!film) return
+                    film.muted = !muted
+                    setMuted(!muted)
+                  }}
+                  aria-label={muted ? (pl ? 'Włącz dźwięk' : 'Unmute') : pl ? 'Wycisz' : 'Mute'}
+                >
+                  {muted ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="vid__btn"
+                  onClick={() => {
+                    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+                    else if (box?.requestFullscreen) box.requestFullscreen().catch(() => {})
+                    else (film as any)?.webkitEnterFullscreen?.()
+                  }}
+                  aria-label={full ? (pl ? 'Zamknij pełny ekran' : 'Exit full screen') : pl ? 'Pełny ekran' : 'Full screen'}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d={full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </Reveal>
       {(has(p.caption, l) || ed) && <E at={`${at}.caption`} as="p" className="vid__cap muted" />}

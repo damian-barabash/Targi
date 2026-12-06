@@ -5,7 +5,7 @@ import { t, ui } from '../i18n'
 import { S } from '../content/site'
 import { price } from '../lib/format'
 import { useLocale } from '../components/ui'
-import { SeatsBar, type BP } from './blocks'
+import { SeatsBar, mcOpen, type BP } from './blocks'
 import { E } from './edit'
 
 /** Pozycja w koszyku. Na razie tylko front — płatność i bilety QR podepniemy do backendu później. */
@@ -199,11 +199,14 @@ export default function TicketShop({ at, p }: BP) {
                 <div className="line__info">
                   <p className="line__name">{t(m.title, l)}</p>
                   <p className="line__price">
-                    {t(m.day, l)} · {m.time} · {price(m.price, l)}
+                    {[t(m.day, l), m.time || (pl ? 'termin wkrótce' : 'time TBA'), m.price > 0 ? price(m.price, l) : pl ? 'cena wkrótce' : 'price TBA'].filter(Boolean).join(' · ')}
                   </p>
+                  {m.host && <p className="line__price">{pl ? 'Prowadzi' : 'Led by'}: {m.host}</p>}
                   <SeatsBar m={m} />
                 </div>
-                {m.left > 0 ? (
+                {!mcOpen(m) ? (
+                  <span className="muted">{pl ? 'Zapisy wkrótce' : 'Opens soon'}</span>
+                ) : m.left > 0 ? (
                   <button type="button" className="btn btn--outline" onClick={() => add({ ticket: `mc-${m.id}`, catering: false, qty: 1, unit: m.price })}>
                     <span>{pl ? 'Dodaj' : 'Add'}</span>
                   </button>

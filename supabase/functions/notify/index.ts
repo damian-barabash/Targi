@@ -8,9 +8,9 @@ import { PANEL_URL, SITE_URL, loadNotify, loadSite } from '../_shared/site.ts'
 const SECRET = Deno.env.get('HOOK_SECRET') ?? ''
 const FN_URL = `${Deno.env.get('SUPABASE_URL')}/functions/v1/notify`
 
-async function sign(v: string) {
+async function sign(v: string, kind = 'unsub') {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`unsub:${v}`)))
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${kind}:${v}`)))
   return Array.from(s.slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 const KIND: Record<string, string> = { exhibitor: 'Wystawca', partner: 'Partner / reklama', media: 'Media (akredytacja)', contact: 'Kontakt' }
@@ -19,11 +19,11 @@ const SEG: Record<string, string> = { visitor: 'Odwiedzający', professional: 'S
 function page(title: string, text: string) {
   return new Response(
     `<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#f4f0ea;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#26221f;display:grid;place-items:center;min-height:100vh">
-<main style="max-width:520px;padding:40px 24px"><div style="font-size:40px;font-weight:600;letter-spacing:-1.5px">Beauty &amp; Hair</div>
-<div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#7d6139;margin:8px 0 34px">Expo · Rzeszów 2028</div>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:0 0 12px">${esc(title)}</h1><p style="font-size:16px;line-height:1.6;color:#5a524a">${text}</p>
-<p style="margin-top:28px"><a href="${SITE_URL}" style="color:#7d6139;font-weight:600;text-decoration:none">ohtargi.pl &rarr;</a></p></main></body></html>`,
+<body style="margin:0;background:#faf7f2;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#2b2725;display:grid;place-items:center;min-height:100vh">
+<main style="max-width:520px;padding:40px 24px"><div style="font-size:34px;font-weight:800;letter-spacing:-1px;color:#80122f">oh!targi<span style="font-weight:500">.pl</span></div>
+<div style="font-size:11px;letter-spacing:2.6px;text-transform:uppercase;color:#5a524d;font-weight:600;margin:8px 0 34px">Beauty &amp; Hair Expo · Rzeszów 2028</div>
+<h1 style="font-weight:800;font-size:30px;letter-spacing:-0.5px;margin:0 0 12px">${esc(title)}</h1><p style="font-size:16px;line-height:1.6;color:#5a524d">${text}</p>
+<p style="margin-top:28px"><a href="${SITE_URL}" style="display:inline-block;padding:13px 22px;border-radius:12px;background:#80122f;color:#fff2e9;font-weight:700;text-decoration:none">ohtargi.pl &rarr;</a></p></main></body></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   )
 }
@@ -31,6 +31,20 @@ function page(title: string, text: string) {
 Deno.serve(async (req) => {
   const db = service()
   const url = new URL(req.url)
+
+  // wypisanie z mailingów (link w stopce mailingu): ?o=<e-mail base64url>&s=<podpis>
+  if ((req.method === 'GET' || req.method === 'POST') && url.searchParams.get('o')) {
+    let email = ''
+    try {
+      email = new TextDecoder().decode(Uint8Array.from(atob(url.searchParams.get('o')!.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))).toLowerCase()
+    } catch {
+      /* zły link */
+    }
+    if (!email || (await sign(email, 'optout')) !== url.searchParams.get('s')) return page('Link jest nieprawidłowy', 'Skopiuj cały link z wiadomości albo odpisz na e-mail, a wypiszemy Cię ręcznie.')
+    await db.rpc('mail_optout', { p_email: email, p_source: req.method === 'POST' ? 'one-click' : 'link' })
+    if (req.method === 'POST') return new Response('ok')
+    return page('Wypisano z wiadomości', `Adres ${esc(email)} nie będzie już dostawać od nas mailingów. Jeśli to pomyłka, odpisz na dowolną naszą wiadomość.`)
+  }
 
   // wypisanie z newslettera
   if (req.method === 'GET' && url.searchParams.get('u')) {

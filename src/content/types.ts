@@ -43,7 +43,12 @@ export type PromoCode = { code: string; kind: 'percent' | 'amount'; value: numbe
 /** Osoba wydarzenia. ambassador = duża sekcja „Ambasador” z biogramem; reszta = artyści, prelegenci, gwiazdy. */
 export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean }
 export type Zone = { slug: T; name: T; short: string; img: string; lead: T; partner: string }
-export type Masterclass = { id: string; title: T; host: string; day: T; time: string; price: number; seats: number; left: number; img: string }
+export type Masterclass = {
+  id: string; title: T; host: string; day: T; time: string; price: number; seats: number; left: number; img: string
+  /** opis warsztatu (pusta linia = akapit) */ desc?: T
+  /** kim jest prowadzący (biogram) */ hostBio?: T
+  /** krótka rola prowadzącego, np. „Makeup artist” */ hostRole?: T
+}
 export type Expert = { name: string; role: T; img: string; bio?: T }
 export type ProgramItem = { time: string; title: T; stage: T; host?: string; zone?: string }
 export type ProgramDay = { day: T; date: string; items: ProgramItem[] }

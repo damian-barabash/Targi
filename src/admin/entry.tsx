@@ -15,6 +15,7 @@ import Editor from './screens/Editor'
 import MediaScreen from './screens/MediaScreen'
 import Leads from './screens/Leads'
 import Newsletter from './screens/Newsletter'
+import Mailings from './screens/Mailings'
 import Ads from './screens/Ads'
 import Visits from './screens/Visits'
 import CrmScreen from './crm/Crm'
@@ -79,6 +80,7 @@ const MENU: { title?: string; items: Item[] }[] = [
       { to: 'scan', label: 'Skaner biletów', icon: 'target', show: (r) => ['admin', 'tickets'].includes(r) },
       { to: 'leads', label: 'Zgłoszenia', icon: 'inbox' },
       { to: 'newsletter', label: 'Newsletter', icon: 'send' },
+      { to: 'mailing', label: 'Mailingi', icon: 'mail', show: (r) => ['admin', 'marketing', 'reports'].includes(r) },
       { to: 'ads', label: 'Reklama', icon: 'ad' },
       { to: 'stats', label: 'Statystyki', icon: 'chart' },
     ],
@@ -583,6 +585,7 @@ function Screen({ route }: { route: string[] }) {
   if (a === 'notify') return <NotifySettings />
   if (a === 'leads') return <Leads />
   if (a === 'newsletter') return <Newsletter />
+  if (a === 'mailing') return <Mailings id={b} />
   if (a === 'ads') return <Ads sub={b} />
   if (a === 'stats') return <Visits />
   if (a === 'nav') return <NavScreen />

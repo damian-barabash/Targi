@@ -106,7 +106,10 @@ export function PostPage({ index }: { index: number }) {
   return (
     <>
       <Seo title={t(post.title, l)} description={t(post.excerpt, l)} image={post.img} />
-      <article className="article">
+      <article className="article article--top">
+        <div className="article__media wrap">
+          <Im at={`${at}.img`} eager sizes="100vw" />
+        </div>
         <header className="article__head wrap">
           <Link to={pageHref(l, 'news')} className="link">
             ← {pl ? 'Aktualności' : 'News'}
@@ -115,9 +118,6 @@ export function PostPage({ index }: { index: number }) {
           <E at={`${at}.title`} as="h1" />
           <E at={`${at}.excerpt`} as="p" className="article__lead" />
         </header>
-        <div className="article__media wrap">
-          <Im at={`${at}.img`} eager sizes="100vw" />
-        </div>
         <div className="article__body wrap">
           <Paras at={`${at}.body`} />
           <div className="ad-wrap">

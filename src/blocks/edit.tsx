@@ -1,6 +1,6 @@
 // Edycja „na miejscu”: na stronie publicznej E/Im renderują zwykły tekst i zdjęcie,
 // w podglądzie panelu (EditCtx) tekst jest edytowalny, a kliknięcie zdjęcia otwiera bibliotekę mediów.
-import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import { S } from '../content/site'
 import type { Block } from '../content/types'
 import { getIn } from '../lib/path'
@@ -18,7 +18,53 @@ export const useEdit = () => useContext(EditCtx)
 /** *tekst* → kursywa (akcent w nagłówkach). */
 export function rich(s: string): ReactNode {
   if (!s.includes('*')) return s
-  return s.split(/\*([^*]+)\*/g).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part))
+  // **pogrubienie**, potem *wyróżnienie*
+  return s.split(/\*\*([^*]+)\*\*/g).map((part, i) =>
+    i % 2 ? <strong key={i}>{part}</strong> : part.includes('*') ? <Fragment key={i}>{part.split(/\*([^*]+)\*/g).map((x, j) => (j % 2 ? <em key={j}>{x}</em> : x))}</Fragment> : part,
+  )
+}
+
+/** Punkt listy: „- ”, „• ”, „* ”, „✅ ”, „✔ ”. Zwraca [czy „ptaszek”, tekst] albo null. */
+const LI = /^\s*(?:[-–•*·]|✅|✔️?|☑️?)\s*\t?\s*(.+)$/u
+function listItem(line: string): [boolean, string] | null {
+  if (/^\s*\*\S/.test(line) || /^\s*[-–]\S/.test(line)) return null // *wyróżnienie*, **pogrubienie** i „-10%” to nie lista
+  const m = line.match(LI)
+  return m ? [/^\s*(✅|✔|☑)/u.test(line), m[1]] : null
+}
+
+/** Akapit z treści: zwykłe linie → <p>, kolejne punkty → <ul>. */
+function Chunk({ text, className }: { text: string; className?: string }) {
+  const out: ReactNode[] = []
+  let para: string[] = []
+  let list: [boolean, string][] = []
+  const flush = () => {
+    if (para.length) out.push(<p key={out.length} className={className}>{rich(para.join('\n'))}</p>)
+    if (list.length)
+      out.push(
+        <ul key={out.length} className={`prose-list ${list.every(([c]) => c) ? 'prose-list--check' : ''}`}>
+          {list.map(([, x], i) => <li key={i}>{rich(x)}</li>)}
+        </ul>,
+      )
+    para = []
+    list = []
+  }
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue
+    const li = listItem(line)
+    if (li) {
+      if (para.length) {
+        const p = para
+        para = []
+        out.push(<p key={out.length} className={className}>{rich(p.join('\n'))}</p>)
+      }
+      list.push(li)
+    } else {
+      if (list.length) flush()
+      para.push(line)
+    }
+  }
+  flush()
+  return <>{out}</>
 }
 
 type Tag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div' | 'li' | 'dt' | 'dd' | 'summary' | 'strong'
@@ -106,17 +152,17 @@ export function Paras({ at, className }: { at: string; className?: string }) {
       {s
         .split(/\n{2,}/)
         .filter(Boolean)
-        .map((x, i) =>
-          x.startsWith('## ') ? (
-            <h2 key={i} className="h3">
-              {x.slice(3)}
-            </h2>
-          ) : (
-            <p key={i} className={className}>
-              {rich(x)}
-            </p>
-          ),
-        )}
+        .map((x, i) => {
+          const [first, ...rest] = x.split('\n')
+          if (first.startsWith('## ') || first.startsWith('### '))
+            return (
+              <Fragment key={i}>
+                {first.startsWith('### ') ? <h3 className="prose-h3">{first.slice(4)}</h3> : <h2 className="h3 prose-h2">{first.slice(3)}</h2>}
+                {rest.length > 0 && <Chunk text={rest.join('\n')} className={className} />}
+              </Fragment>
+            )
+          return <Chunk key={i} text={x} className={className} />
+        })}
     </>
   )
 }
