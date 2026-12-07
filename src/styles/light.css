@@ -1220,3 +1220,20 @@
 .mc2__more:hover span {
   transform: translateX(3px);
 }
+
+/* v10 (2026-12-07): logo marki nad tytułem bloku „Wideo” (np. pokaz Colibra) */
+.vid__logo {
+  display: flex;
+  margin-bottom: clamp(18px, 2.4vw, 32px);
+}
+.vid__logo a {
+  display: inline-flex;
+}
+.vid__logo-img,
+.vid__logo img {
+  display: block;
+  height: clamp(64px, 7vw, 104px);
+  width: auto;
+  max-width: 60vw;
+  object-fit: contain;
+}

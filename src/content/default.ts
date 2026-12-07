@@ -613,11 +613,11 @@ export const DEFAULT: SiteData = {
   ],
   nav: {
     left: [nav(T2('Program', 'Programme'), 'page:program'), nav(T2('Bilety', 'Tickets'), 'page:tickets'), nav(T2('Wystawcy', 'Exhibitors'), 'page:exhibitors'), nav(T2('O targach', 'About'), 'page:about')],
-    right: [nav(T2('Partnerzy', 'Partners'), 'page:partners'), nav(T2('Aktualności', 'News'), 'page:news'), nav(T2('Kontakt', 'Contact'), 'page:contact')],
+    right: [nav(T2('Partnerzy', 'Partners'), 'page:partners'), nav(same('Beauty Blog'), 'page:news'), nav(T2('Kontakt', 'Contact'), 'page:contact')],
     footer: [
       { title: T2('Targi', 'Expo'), links: [nav(T2('O targach', 'About'), 'page:about'), nav(T2('Program', 'Programme'), 'page:program'), nav(T2('Bilety', 'Tickets'), 'page:tickets'), nav(T2('Dojazd', 'Getting there'), 'page:visit')] },
       { title: T2('Współpraca', 'Work with us'), links: [nav(EXH, 'page:exhibit'), nav(T2('Katalog wystawców', 'Exhibitors'), 'page:exhibitors'), nav(T2('Partnerzy i reklama', 'Partners & ads'), 'page:partners'), nav(T2('Media', 'Press'), 'page:media')] },
-      { title: T2('Więcej', 'More'), links: [nav(T2('Aktualności', 'News'), 'page:news'), nav(T2('Kontakt', 'Contact'), 'page:contact'), nav(T2('Regulamin', 'Terms'), 'page:terms'), nav(T2('Prywatność', 'Privacy'), 'page:privacy')] },
+      { title: T2('Więcej', 'More'), links: [nav(same('Beauty Blog'), 'page:news'), nav(T2('Kontakt', 'Contact'), 'page:contact'), nav(T2('Regulamin', 'Terms'), 'page:terms'), nav(T2('Prywatność', 'Privacy'), 'page:privacy')] },
     ],
   },
   settings: {

@@ -1602,8 +1602,20 @@ function VideoBlock({ at, p }: BP) {
     film.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur
   }
   const playing = mode === 'play' || mode === 'pause'
+  const logo = p.logo || ed ? <Im at={`${at}.logo`} alt={p.logoAlt || ''} sizes="240px" className="vid__logo-img" /> : null
   return (
     <section className="sec wrap vid" id={p.anchor || undefined}>
+      {logo && (
+        <Reveal className="vid__logo">
+          {p.logoUrl && !ed ? (
+            <a href={p.logoUrl} target="_blank" rel="noopener" aria-label={p.logoAlt || undefined}>
+              {logo}
+            </a>
+          ) : (
+            logo
+          )}
+        </Reveal>
+      )}
       <Head at={at} p={p} />
       <Reveal className={`vid__frame vid--${mode}`}>
         {ed ? (

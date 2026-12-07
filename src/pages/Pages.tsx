@@ -183,7 +183,7 @@ export function PostPage({ index }: { index: number }) {
         </div>
         <header className="article__head wrap">
           <Link to={pageHref(l, 'news')} className="link">
-            ← {pl ? 'Aktualności' : 'News'}
+            ← Beauty Blog
           </Link>
           <time dateTime={post.date}>{date(post.date, l)}</time>
           <E at={`${at}.title`} as="h1" />
