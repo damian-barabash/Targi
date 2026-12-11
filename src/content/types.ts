@@ -129,7 +129,8 @@ export type SiteData = {
   edition?: { id: string; name: string; year: number } | null
   publishedAt?: string
   /** pliki z biblioteki: [punkt kadru x %, y %, szerokość / wysokość, 'photo' | 'logo'] */
-  media?: Record<string, [number, number, number, string]>
+  /** id: [punkt kadru x %, y %, szerokość/wysokość, rodzaj, ramka twarzy [x1, y1, x2, y2] w % albo null] */
+  media?: Record<string, [number, number, number, string, ([number, number, number, number] | null)?]>
 }
 
 /** Sekcje zależne od edycji (reszta jest wspólna). */

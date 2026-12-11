@@ -831,12 +831,22 @@
 .article--top .article__media img {
   aspect-ratio: 21 / 9;
 }
+/* zdjęcie artykułu bez przycinania: proporcja oryginału, pion nie wyższy niż ~80 % ekranu */
+.article--top .article__media img.is-natural {
+  display: block;
+  width: min(100%, calc(80vh * var(--ar, 100)));
+  height: auto;
+  aspect-ratio: var(--ar, auto);
+  max-height: none;
+  margin-inline: auto;
+  object-fit: contain;
+}
 .article--top .article__head {
   padding-top: clamp(28px, 3.4vw, 44px);
   padding-bottom: 8px;
 }
 @media (max-width: 700px) {
-  .article--top .article__media img {
+  .article--top .article__media img:not(.is-natural) {
     aspect-ratio: 4 / 3;
   }
 }

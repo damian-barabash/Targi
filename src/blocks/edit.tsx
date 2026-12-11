@@ -1,10 +1,10 @@
 // Edycja „na miejscu”: na stronie publicznej E/Im renderują zwykły tekst i zdjęcie,
 // w podglądzie panelu (EditCtx) tekst jest edytowalny, a kliknięcie zdjęcia otwiera bibliotekę mediów.
-import { Fragment, createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { S } from '../content/site'
 import type { Block } from '../content/types'
 import { getIn } from '../lib/path'
-import { imgMeta, imgSet, imgSrc } from '../lib/img'
+import { facePosition, imgMeta, imgSet, imgSrc } from '../lib/img'
 import { useLocale } from '../components/ui'
 
 export type EditApi = {
@@ -116,17 +116,55 @@ function Editable({ T, className, text, multiline, at, save }: { T: Tag; classNa
   )
 }
 
-/** Zdjęcie z treści pod ścieżką `at`. */
-export function Im({ at, sizes = '(max-width: 800px) 100vw, 50vw', className, eager = false, alt = '', wide = false }: { at: string; sizes?: string; className?: string; eager?: boolean; alt?: string; wide?: boolean }) {
+/** Jeden wspólny obserwator rozmiaru: zdjęcia z ramką twarzy dostają kadr liczony do faktycznej ramki. */
+let fitRO: ResizeObserver | null = null
+function fitObserver() {
+  if (!fitRO && typeof ResizeObserver !== 'undefined')
+    fitRO = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        const img = e.target as HTMLImageElement
+        const ar = Number(img.dataset.ar)
+        const box = img.dataset.box?.split(' ').map(Number) as [number, number, number, number] | undefined
+        const { width, height } = e.contentRect
+        if (ar && box?.length === 4 && width && height) img.style.objectPosition = facePosition(ar, box, width, height)
+      }
+    })
+  return fitRO
+}
+
+/**
+ * Zdjęcie z treści pod ścieżką `at`.
+ * • zdjęcia z biblioteki z wykrytymi twarzami kadrują się tak, żeby twarze były całe w każdej proporcji ramki;
+ * • `natural` — bez przycinania: zdjęcie w proporcji oryginału (np. zdjęcie artykułu).
+ */
+export function Im({ at, sizes = '(max-width: 800px) 100vw, 50vw', className, eager = false, alt = '', wide = false, natural = false }: { at: string; sizes?: string; className?: string; eager?: boolean; alt?: string; wide?: boolean; natural?: boolean }) {
   const ed = useEdit()
   const ref = String(getIn(S, at) ?? '')
+  const el = useRef<HTMLImageElement>(null)
+  const m = ref ? imgMeta(ref) : null
+  const fit = !natural && !m?.logo && !!m?.box && m.ar > 0
+  useEffect(() => {
+    const img = el.current
+    const ro = fit && img ? fitObserver() : null
+    if (!img || !ro) return
+    ro.observe(img)
+    return () => ro.unobserve(img)
+  }, [fit, ref, m?.box?.join(' ')])
   if (!ref) return ed ? <span className="e-noimg" data-im={at}>Dodaj zdjęcie</span> : null
   // punkt kadru (twarz) z asystenta zdjęć; logotypy dostają proporcję do wyrównania optycznej wielkości
-  const m = imgMeta(ref)
-  const style = m ? (m.logo ? ({ '--ar': m.ar } as CSSProperties) : { objectPosition: `${m.x}% ${m.y}%` }) : undefined
+  const style: CSSProperties | undefined = natural
+    ? m?.ar
+      ? ({ '--ar': m.ar } as CSSProperties)
+      : undefined
+    : m
+      ? m.logo
+        ? ({ '--ar': m.ar } as CSSProperties)
+        : { objectPosition: `${m.x}% ${m.y}%` }
+      : undefined
   return (
     <img
-      className={`${className ?? ''}${m?.logo ? ' is-logo' : ''}` || undefined}
+      ref={el}
+      className={`${className ?? ''}${m?.logo ? ' is-logo' : ''}${natural ? ' is-natural' : ''}`.trim() || undefined}
       style={style}
       src={imgSrc(ref)}
       srcSet={imgSet(ref, wide)}
@@ -135,6 +173,8 @@ export function Im({ at, sizes = '(max-width: 800px) 100vw, 50vw', className, ea
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'high' : 'auto'}
       decoding="async"
+      data-ar={fit ? m!.ar : undefined}
+      data-box={fit ? m!.box!.join(' ') : undefined}
       data-im={ed ? at : undefined}
     />
   )

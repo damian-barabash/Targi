@@ -179,7 +179,7 @@ export function PostPage({ index }: { index: number }) {
       <Seo title={t(post.title, l)} description={t(post.excerpt, l)} image={post.img} />
       <article className="article article--top">
         <div className="article__media wrap">
-          <Im at={`${at}.img`} eager sizes="100vw" />
+          <Im at={`${at}.img`} eager sizes="(max-width: 1200px) 100vw, 1200px" wide natural />
         </div>
         <header className="article__head wrap">
           <Link to={pageHref(l, 'news')} className="link">

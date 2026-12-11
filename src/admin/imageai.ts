@@ -79,6 +79,21 @@ export function focusFromFaces(faces: Face[]): { x: number; y: number } | null {
   return { x: clamp((x1 + x2) / 2), y: clamp(y1 + (y2 - y1) * 0.4) }
 }
 
+/**
+ * Ramka wszystkich ważnych twarzy [x1, y1, x2, y2] w % obrazu (bez dodatkowego marginesu —
+ * zapas na włosy i podbródek dolicza strona). Twarze dużo mniejsze od głównej (tło, widownia)
+ * i słabe wykrycia są pomijane. `near` — punkt ustawiony ręcznie: zostaje tylko twarz, która go zawiera.
+ */
+export function faceBox(faces: Face[], near?: { x: number; y: number }): [number, number, number, number] | null {
+  let list = faces.filter((f) => f.score >= 0.6 || faces.length === 1)
+  if (near) list = list.filter((f) => near.x >= f.x - f.w * 0.3 && near.x <= f.x + f.w * 1.3 && near.y >= f.y - f.h * 0.8 && near.y <= f.y + f.h * 1.3)
+  if (!list.length) return null
+  const main = list.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a))
+  const group = list.filter((f) => f.w * f.h > main.w * main.h * 0.35)
+  const r = (v: number) => clamp(v)
+  return [r(Math.min(...group.map((f) => f.x))), r(Math.min(...group.map((f) => f.y))), r(Math.max(...group.map((f) => f.x + f.w))), r(Math.max(...group.map((f) => f.y + f.h)))]
+}
+
 const clamp = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10
 
 /* ───────── logotypy ───────── */

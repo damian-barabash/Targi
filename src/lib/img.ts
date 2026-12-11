@@ -86,11 +86,40 @@ const BUILTIN_AR: Record<string, number> = {
 export const builtinAr = (ref: string) => BUILTIN_AR[ref] ?? 0
 
 /** Dane pliku: punkt kadru, proporcja i rodzaj (zdjęcie / logo). */
-export function imgMeta(ref: string): { x: number; y: number; ar: number; logo: boolean } | null {
+export type ImgMeta = { x: number; y: number; ar: number; logo: boolean; box?: [number, number, number, number] | null }
+export function imgMeta(ref: string): ImgMeta | null {
   if (ref.startsWith('media:')) {
     const m = S.media?.[ref.slice(6)]
-    return m ? { x: m[0], y: m[1], ar: m[2], logo: m[3] === 'logo' } : null
+    return m ? { x: m[0], y: m[1], ar: m[2], logo: m[3] === 'logo', box: m[4] ?? null } : null
   }
   const f = BUILTIN_FOCUS[ref]
   return f ? { x: f[0], y: f[1], ar: 0, logo: false } : null
+}
+
+/**
+ * Kadr „po twarzach”: object-position dla zdjęcia o proporcji `ar` w ramce `fw × fh` (object-fit: cover),
+ * tak żeby cała ramka twarzy (z zapasem na włosy i podbródek) była w kadrze i możliwie na środku.
+ * Gdy twarze nie mieszczą się w kadrze, pierwszeństwo ma górna część (oczy, czoło).
+ */
+export function facePosition(ar: number, box: [number, number, number, number], fw: number, fh: number): string {
+  const [x1, y1, x2, y2] = box
+  const bw = x2 - x1
+  const bh = y2 - y1
+  // zapas: włosy nad czołem, podbródek i szyja, boki
+  const t = Math.max(0, y1 - bh * 0.55)
+  const b = Math.min(100, y2 + bh * 0.25)
+  const l = Math.max(0, x1 - bw * 0.2)
+  const r = Math.min(100, x2 + bw * 0.2)
+  const frame = fw / Math.max(1, fh)
+  // widoczna część obrazu w % (1 wymiar zawsze 100)
+  const vw = ar > frame ? (frame / ar) * 100 : 100
+  const vh = ar > frame ? 100 : (ar / frame) * 100
+  const pos = (lo: number, hi: number, v: number, top: boolean) => {
+    if (v >= 99.9) return 50
+    let start = (lo + hi) / 2 - v / 2
+    if (hi - lo > v) start = top ? lo : (lo + hi) / 2 - v / 2
+    start = Math.min(100 - v, Math.max(0, start))
+    return Math.round((start / (100 - v)) * 1000) / 10
+  }
+  return `${pos(l, r, vw, false)}% ${pos(t, b, vh, true)}%`
 }

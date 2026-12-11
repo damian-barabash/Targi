@@ -56,7 +56,7 @@ export function logoRefs(site: SiteData): Set<string> {
 /** Punkt kadru od razu widoczny w podglądzie edytora (mapa media w wersji roboczej). */
 export function syncMeta(r: MediaRow) {
   const site = get().site
-  site.media = { ...(site.media ?? {}), [r.id]: [r.focus_x ?? 50, r.focus_y ?? 50, r.width / Math.max(1, r.height), r.kind ?? 'photo'] }
+  site.media = { ...(site.media ?? {}), [r.id]: [r.focus_x ?? 50, r.focus_y ?? 50, r.width / Math.max(1, r.height), r.kind ?? 'photo', r.ai?.box ?? null] }
 }
 
 export function FocusEditor({ row, onChange: emitChange, readOnly }: { row: MediaRow; onChange: (r: MediaRow) => void; readOnly?: boolean }) {

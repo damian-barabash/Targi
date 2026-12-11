@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { STORAGE, db } from './api'
 import { canEdit, fail, toast, useStore } from './store'
 import { Btn, Empty, Icon, Modal, Spinner, Tabs } from './ui'
-import { analyze, cropAround, processLogo, toCanvas, type Face } from './imageai'
+import { analyze, cropAround, faceBox, processLogo, toCanvas, type Face } from './imageai'
 
 export type MediaRow = {
   id: string
@@ -16,7 +16,7 @@ export type MediaRow = {
   focus_x?: number | null
   focus_y?: number | null
   kind?: 'photo' | 'logo'
-  ai?: { faces?: Face[]; note?: string; bg?: string } | null
+  ai?: { faces?: Face[]; note?: string; bg?: string; box?: [number, number, number, number] | null } | null
   updated_at?: string
 }
 export const MEDIA_COLS = 'id,name,alt,width,height,bytes,created_at,focus_x,focus_y,kind,ai,updated_at'
@@ -86,7 +86,9 @@ export async function uploadImage(file: File, mode = 'auto', onNote?: (s: string
   const { src, sw, sh } = await readImage(file, file.name)
   const name = file.name.replace(/\.[^.]+$/, '').slice(0, 120)
   const ratio = CROPS.find((c) => c.value === mode)?.ratio
-  const a = mode === 'orig' ? null : await analyze(src, sw, sh, mode === 'logo' ? 'logo' : name)
+  // „oryginał”: pliku nie zmieniamy, ale twarze i tak szukamy (kadr miniatur)
+  const a0 = await analyze(src, sw, sh, mode === 'logo' ? 'logo' : mode === 'orig' ? '' : name)
+  const a = mode === 'orig' && a0.kind === 'logo' ? null : mode === 'orig' ? { ...a0, kind: 'photo' as const } : a0
   let source: CanvasImageSource = src
   let box = { cx: 0, cy: 0, cw: sw, ch: sh }
   let note = a?.note ?? ''
@@ -110,7 +112,7 @@ export async function uploadImage(file: File, mode = 'auto', onNote?: (s: string
   }
   const { id, bytes } = await storeVariants(source, box)
   const faces = (a?.faces ?? []).map((f) => ({ ...f, x: ((f.x / 100) * sw - box.cx) / box.cw * 100, y: ((f.y / 100) * sh - box.cy) / box.ch * 100, w: (f.w / 100) * sw / box.cw * 100, h: (f.h / 100) * sh / box.ch * 100 }))
-  const row = { id, name, alt: '', width: box.cw, height: box.ch, bytes, kind, focus_x: Math.round(fx * 10) / 10, focus_y: Math.round(fy * 10) / 10, ai: a ? { faces, note, bg: a.bg } : null }
+  const row = { id, name, alt: '', width: box.cw, height: box.ch, bytes, kind, focus_x: Math.round(fx * 10) / 10, focus_y: Math.round(fy * 10) / 10, ai: a ? { faces, note, bg: a.bg, box: kind === 'photo' ? faceBox(faces) : null } : null }
   const { data, error } = await db.from('media').insert(row).select(MEDIA_COLS).single()
   if (error) throw new Error(error.message)
   if (note) onNote?.(note)
@@ -130,7 +132,7 @@ async function fetchLargest(id: string): Promise<Blob> {
 export async function autoFocus(row: MediaRow): Promise<MediaRow> {
   const { src, sw, sh } = await readImage(await fetchLargest(row.id), row.name)
   const a = await analyze(src, sw, sh, '')
-  const patch = { focus_x: a.focus.x, focus_y: a.focus.y, ai: { faces: a.faces, note: a.note, bg: a.bg }, updated_at: new Date().toISOString() }
+  const patch = { focus_x: a.focus.x, focus_y: a.focus.y, ai: { faces: a.faces, note: a.note, bg: a.bg, box: a.kind === 'photo' ? faceBox(a.faces) : null }, updated_at: new Date().toISOString() }
   const { data, error } = await db.from('media').update(patch).eq('id', row.id).select(MEDIA_COLS).single()
   if (error) throw new Error(error.message)
   return data as MediaRow
@@ -138,7 +140,9 @@ export async function autoFocus(row: MediaRow): Promise<MediaRow> {
 
 /** Zapis punktu kadru ustawionego ręcznie. */
 export async function setFocus(row: MediaRow, x: number, y: number): Promise<MediaRow> {
-  const { data, error } = await db.from('media').update({ focus_x: x, focus_y: y, updated_at: new Date().toISOString() }).eq('id', row.id).select(MEDIA_COLS).single()
+  // punkt ręczny wygrywa: w ramce zostaje tylko twarz, którą wskazano (albo żadna)
+  const ai = { ...(row.ai ?? {}), box: faceBox(row.ai?.faces ?? [], { x, y }) }
+  const { data, error } = await db.from('media').update({ focus_x: x, focus_y: y, ai, updated_at: new Date().toISOString() }).eq('id', row.id).select(MEDIA_COLS).single()
   if (error) throw new Error(error.message)
   return data as MediaRow
 }
