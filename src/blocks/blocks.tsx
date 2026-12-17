@@ -842,8 +842,9 @@ function PageHero({ at, p }: BP) {
   const ed = useEdit()
   const ev = S.event
   const fb = fallbackImg(String(p.title?.pl ?? at))
+  const film = Boolean(p.src || p.film)
   return (
-    <section className="phero6">
+    <section className={`phero6 ${film ? 'phero6--film' : ''}`.trim()}>
       <div className="phero6__in wrap">
         <div className="phero6__copy">
           <p className="phero6__ed">
@@ -866,9 +867,13 @@ function PageHero({ at, p }: BP) {
             </span>
           </p>
         </div>
-        <div className={`phero6__media ${String(p.img || fb).startsWith('hj-arms') ? 'phero6__media--cut' : ''}`}>
-          {p.img || ed ? <Im at={`${at}.img`} eager sizes="(max-width: 800px) 70vw, 34vw" /> : <Img name={fb} eager sizes="(max-width: 800px) 70vw, 34vw" />}
-        </div>
+        {film ? (
+          <Player at={at} p={p} sound={['z dźwiękiem', 'with sound']} className="vid__frame--wide" />
+        ) : (
+          <div className={`phero6__media ${String(p.img || fb).startsWith('hj-arms') ? 'phero6__media--cut' : ''}`}>
+            {p.img || ed ? <Im at={`${at}.img`} eager sizes="(max-width: 800px) 70vw, 34vw" /> : <Img name={fb} eager sizes="(max-width: 800px) 70vw, 34vw" />}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -1540,8 +1545,11 @@ function CtaBanner({ at, p }: BP) {
 const vsrc = (x: string) => (/^(https?:|\/)/.test(x || '') ? x : `${import.meta.env.BASE_URL}${x || ''}`)
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-/** Film: w tle pętla bez dźwięku (gra tylko na ekranie), przycisk „Odtwórz film” włącza wersję z muzyką we własnym odtwarzaczu. */
-function VideoBlock({ at, p }: BP) {
+/**
+ * Odtwarzacz: w tle pętla bez dźwięku (gra tylko na ekranie), przycisk „Odtwórz film” włącza wersję z dźwiękiem.
+ * `sound` = podpis pod „Odtwórz film”.
+ */
+function Player({ at, p, sound, className = '' }: BP & { sound?: [string, string]; className?: string }) {
   const l = useLocale()
   const ed = useEdit()
   const pl = l === 'pl'
@@ -1579,7 +1587,6 @@ function VideoBlock({ at, p }: BP) {
     document.addEventListener('fullscreenchange', on)
     return () => document.removeEventListener('fullscreenchange', on)
   }, [])
-  if (!p.src && !p.film && !ed) return null
   const poster = p.poster ? imgSrc(p.poster, 1600) : undefined
   const hasFilm = Boolean(p.film)
   const start = () => {
@@ -1602,6 +1609,115 @@ function VideoBlock({ at, p }: BP) {
     film.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur
   }
   const playing = mode === 'play' || mode === 'pause'
+  return (
+    <Reveal className={`vid__frame vid--${mode} ${className}`.trim()}>
+      {ed ? (
+        <Im at={`${at}.poster`} sizes="(max-width: 900px) 100vw, 80vw" />
+      ) : (
+        <div className="vid__box" ref={setBox}>
+          {p.src && (
+            <video ref={setLoop} className="vid__v vid__loop" src={vsrc(p.src)} poster={poster} muted loop playsInline preload="none" aria-hidden={hasFilm} tabIndex={-1} />
+          )}
+          {hasFilm && (
+            <video
+              ref={setFilm}
+              className="vid__v vid__film"
+              src={vsrc(p.film)}
+              poster={poster}
+              playsInline
+              preload="metadata"
+              aria-label={t(p.title, l) || 'Film'}
+              onClick={toggle}
+              onPlay={() => setMode('play')}
+              onPause={(e) => !e.currentTarget.ended && setMode('pause')}
+              onEnded={() => setMode('end')}
+              onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+              onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
+            />
+          )}
+          {hasFilm && (mode === 'loop' || mode === 'end') && (
+            <button type="button" className="vid__start" onClick={start}>
+              <span className="vid__play" aria-hidden="true">
+                {mode === 'end' ? (
+                  <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+                )}
+              </span>
+              <span className="vid__label">
+                <strong>{mode === 'end' ? (pl ? 'Obejrzyj jeszcze raz' : 'Watch again') : pl ? 'Odtwórz film' : 'Play the film'}</strong>
+                <span>{sound ? sound[pl ? 0 : 1] : pl ? 'z muzyką' : 'with music'}{dur ? ` · ${mmss(dur)}` : ''}</span>
+              </span>
+            </button>
+          )}
+          {hasFilm && playing && (
+            <div className="vid__bar">
+              <button type="button" className="vid__btn" onClick={toggle} aria-label={mode === 'play' ? (pl ? 'Pauza' : 'Pause') : pl ? 'Odtwórz' : 'Play'}>
+                {mode === 'play' ? (
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+                )}
+              </button>
+              <span className="vid__time">{mmss(cur)} / {mmss(dur)}</span>
+              <div
+                className="vid__track"
+                role="slider"
+                tabIndex={0}
+                aria-label={pl ? 'Postęp filmu' : 'Progress'}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(dur)}
+                aria-valuenow={Math.round(cur)}
+                onPointerDown={seek}
+                onKeyDown={(e) => {
+                  if (!film) return
+                  if (e.key === 'ArrowRight') film.currentTime = Math.min(dur, cur + 2)
+                  if (e.key === 'ArrowLeft') film.currentTime = Math.max(0, cur - 2)
+                }}
+              >
+                <span style={{ width: `${dur ? (cur / dur) * 100 : 0}%` }} />
+              </div>
+              <button
+                type="button"
+                className="vid__btn"
+                onClick={() => {
+                  if (!film) return
+                  film.muted = !muted
+                  setMuted(!muted)
+                }}
+                aria-label={muted ? (pl ? 'Włącz dźwięk' : 'Unmute') : pl ? 'Wycisz' : 'Mute'}
+              >
+                {muted ? (
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+                )}
+              </button>
+              <button
+                type="button"
+                className="vid__btn"
+                onClick={() => {
+                  if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+                  else if (box?.requestFullscreen) box.requestFullscreen().catch(() => {})
+                  else (film as any)?.webkitEnterFullscreen?.()
+                }}
+                aria-label={full ? (pl ? 'Zamknij pełny ekran' : 'Exit full screen') : pl ? 'Pełny ekran' : 'Full screen'}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20"><path d={full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </Reveal>
+  )
+}
+
+/** Film z tytułem i podpisem, opcjonalnie z logo marki. */
+function VideoBlock({ at, p }: BP) {
+  const l = useLocale()
+  const ed = useEdit()
+  if (!p.src && !p.film && !ed) return null
   const logo = p.logo || ed ? <Im at={`${at}.logo`} alt={p.logoAlt || ''} sizes="240px" className="vid__logo-img" /> : null
   return (
     <section className="sec wrap vid" id={p.anchor || undefined}>
@@ -1617,106 +1733,7 @@ function VideoBlock({ at, p }: BP) {
         </Reveal>
       )}
       <Head at={at} p={p} />
-      <Reveal className={`vid__frame vid--${mode}`}>
-        {ed ? (
-          <Im at={`${at}.poster`} sizes="(max-width: 900px) 100vw, 80vw" />
-        ) : (
-          <div className="vid__box" ref={setBox}>
-            {p.src && (
-              <video ref={setLoop} className="vid__v vid__loop" src={vsrc(p.src)} poster={poster} muted loop playsInline preload="none" aria-hidden={hasFilm} tabIndex={-1} />
-            )}
-            {hasFilm && (
-              <video
-                ref={setFilm}
-                className="vid__v vid__film"
-                src={vsrc(p.film)}
-                poster={poster}
-                playsInline
-                preload="metadata"
-                aria-label={t(p.title, l) || 'Film'}
-                onClick={toggle}
-                onPlay={() => setMode('play')}
-                onPause={(e) => !e.currentTarget.ended && setMode('pause')}
-                onEnded={() => setMode('end')}
-                onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
-                onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
-              />
-            )}
-            {hasFilm && (mode === 'loop' || mode === 'end') && (
-              <button type="button" className="vid__start" onClick={start}>
-                <span className="vid__play" aria-hidden="true">
-                  {mode === 'end' ? (
-                    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor" /></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
-                  )}
-                </span>
-                <span className="vid__label">
-                  <strong>{mode === 'end' ? (pl ? 'Obejrzyj jeszcze raz' : 'Watch again') : pl ? 'Odtwórz film' : 'Play the film'}</strong>
-                  <span>{pl ? 'z muzyką' : 'with music'}{dur ? ` · ${mmss(dur)}` : ''}</span>
-                </span>
-              </button>
-            )}
-            {hasFilm && playing && (
-              <div className="vid__bar">
-                <button type="button" className="vid__btn" onClick={toggle} aria-label={mode === 'play' ? (pl ? 'Pauza' : 'Pause') : pl ? 'Odtwórz' : 'Play'}>
-                  {mode === 'play' ? (
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
-                  )}
-                </button>
-                <span className="vid__time">{mmss(cur)} / {mmss(dur)}</span>
-                <div
-                  className="vid__track"
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={pl ? 'Postęp filmu' : 'Progress'}
-                  aria-valuemin={0}
-                  aria-valuemax={Math.round(dur)}
-                  aria-valuenow={Math.round(cur)}
-                  onPointerDown={seek}
-                  onKeyDown={(e) => {
-                    if (!film) return
-                    if (e.key === 'ArrowRight') film.currentTime = Math.min(dur, cur + 2)
-                    if (e.key === 'ArrowLeft') film.currentTime = Math.max(0, cur - 2)
-                  }}
-                >
-                  <span style={{ width: `${dur ? (cur / dur) * 100 : 0}%` }} />
-                </div>
-                <button
-                  type="button"
-                  className="vid__btn"
-                  onClick={() => {
-                    if (!film) return
-                    film.muted = !muted
-                    setMuted(!muted)
-                  }}
-                  aria-label={muted ? (pl ? 'Włącz dźwięk' : 'Unmute') : pl ? 'Wycisz' : 'Mute'}
-                >
-                  {muted ? (
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="vid__btn"
-                  onClick={() => {
-                    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
-                    else if (box?.requestFullscreen) box.requestFullscreen().catch(() => {})
-                    else (film as any)?.webkitEnterFullscreen?.()
-                  }}
-                  aria-label={full ? (pl ? 'Zamknij pełny ekran' : 'Exit full screen') : pl ? 'Pełny ekran' : 'Full screen'}
-                >
-                  <svg viewBox="0 0 24 24" width="20" height="20"><path d={full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </Reveal>
+      <Player at={at} p={p} />
       {(has(p.caption, l) || ed) && <E at={`${at}.caption`} as="p" className="vid__cap muted" />}
     </section>
   )

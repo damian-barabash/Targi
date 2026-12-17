@@ -55,7 +55,10 @@ export type BlockDef = {
 export const BLOCK_DEFS: Record<string, BlockDef> = {
   pageHero: {
     label: 'Nagłówek strony', group: 'Podstawowe', icon: 'heading', desc: 'Duży tytuł, opis i szerokie zdjęcie',
-    fields: [{ name: 'title', label: 'Tytuł', type: 't' }, { name: 'eyebrow', label: 'Nadtytuł', type: 't' }, { name: 'lead', label: 'Opis', type: 'tarea' }, { name: 'img', label: 'Zdjęcie', type: 'img', help: 'Zostaw puste, aby pokazać sam tytuł.' }, btn('btn', 'Przycisk')],
+    fields: [{ name: 'title', label: 'Tytuł', type: 't' }, { name: 'eyebrow', label: 'Nadtytuł', type: 't' }, { name: 'lead', label: 'Opis', type: 'tarea' }, { name: 'img', label: 'Zdjęcie', type: 'img', help: 'Zostaw puste, aby pokazać sam tytuł.' }, btn('btn', 'Przycisk'),
+      { name: 'src', label: 'Film zamiast zdjęcia: pętla w tle (MP4, bez dźwięku)', type: 'str', help: 'Ścieżka do pliku na stronie, np. video/zen-expo-loop.mp4. Puste pola filmu = pokazujemy zdjęcie.' },
+      { name: 'film', label: 'Pełny film z dźwiękiem (MP4)', type: 'str', help: 'Włącza się po kliknięciu „Odtwórz film”, np. video/zen-expo-film.mp4.' },
+      { name: 'poster', label: 'Kadr zastępczy filmu', type: 'img', help: 'Pokazywany przed wczytaniem filmu.' }],
     make: () => ({ title: TT('Nowa strona', 'New page'), eyebrow: T0(), lead: T0(), img: '', btn: { label: T0(), link: '' } }),
   },
   split: {

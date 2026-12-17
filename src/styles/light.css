@@ -1247,3 +1247,48 @@
   max-width: 60vw;
   object-fit: contain;
 }
+
+/* v12 (2026-12-17): film zamiast zdjęcia w nagłówku podstrony (np. „Jak prezentuje się ZEN.COM Expo”), pełny kadr 12:5 bez przycinania napisów */
+.vid__frame--wide,
+.vid__frame--wide.vid--play,
+.vid__frame--wide.vid--pause,
+.vid__frame--wide.vid--end {
+  aspect-ratio: 12 / 5;
+}
+.vid__frame--wide.vid--loop .vid__start {
+  background: rgba(20, 16, 14, 0.42);
+}
+.phero6--film .vid__frame {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 961px) {
+  .phero6--film .phero6__in {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+  .phero6--film .phero6__title {
+    font-size: clamp(44px, 5.6vw, 92px);
+  }
+}
+@media (max-width: 960px) {
+  .phero6--film .phero6__in {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .phero6--film .vid__frame {
+    margin-inline: 0;
+    border-radius: var(--r);
+  }
+}
+@media (max-width: 600px) {
+  .vid__frame--wide .vid__start {
+    flex-direction: row;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+    text-align: left;
+  }
+  .vid__frame--wide .vid__play {
+    width: 56px;
+  }
+}
