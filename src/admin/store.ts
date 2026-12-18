@@ -207,7 +207,7 @@ export async function save(force = false): Promise<boolean> {
       done.push(key)
     } catch (e: any) {
       ok = false
-      if (e.code === '40001') toast(`${keyLabel(key)}: ktoś zmienił tę sekcję w międzyczasie. Odśwież panel albo zapisz ponownie, aby nadpisać.`, 'err')
+      if (e.code === 'CF409' || e.code === '40001') toast(`${keyLabel(key)}: ktoś zmienił tę sekcję w międzyczasie. Odśwież panel albo zapisz ponownie, aby nadpisać.`, 'err')
       else fail(e)
     }
   }
