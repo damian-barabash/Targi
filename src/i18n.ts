@@ -1,9 +1,12 @@
+import { plain } from './lib/rt'
+
 export type Locale = 'pl' | 'en'
 export const LOCALES: Locale[] = ['pl', 'en']
 
 /** Teksty w dwóch językach. */
 export type T = { pl: string; en: string }
-export const t = (v: T, l: Locale) => v[l]
+/** Tekst bez formatowania (do tytułów Google, podpisów, porównań). Formatowanie z edytora pokazują E / Rt / Paras. */
+export const t = (v: T, l: Locale) => plain(v[l])
 
 export const ui = {
   buyTicket: { pl: 'Kup bilet', en: 'Buy a ticket' },

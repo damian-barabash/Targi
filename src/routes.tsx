@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { RouteRecord } from 'vite-react-ssg'
 import Layout from './components/Layout'
+import { Fx } from './components/ui'
 import { LOCALES, type Locale } from './i18n'
 import { S } from './content/site'
 import { faceHasPage, faceHref, pageHref, postHref, zoneHref } from './lib/link'
@@ -41,9 +42,9 @@ const darkTop = (_id: string) => false
 // Strony z panelu (systemowe i własne) + szablony stref i wpisów.
 const pages: Page[] = [
   ...S.pages.map((p): Page => ({ path: (l) => pageHref(l, p.id), el: <PageView id={p.id} />, plain: p.plain, dark: darkTop(p.id) })),
-  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <ZonePage index={i} />, dark: false })),
-  ...S.faces.map((f, i): Page | null => (faceHasPage(f) ? { path: (l) => faceHref(l, f), el: <FacePage index={i} />, dark: false } : null)).filter((x): x is Page => !!x),
-  ...S.posts.map((p, i): Page | null => (p.draft ? null : { path: (l) => postHref(l, p), el: <PostPage index={i} />, plain: true })).filter((x): x is Page => !!x),
+  ...S.zones.map((z, i): Page => ({ path: (l) => zoneHref(l, z), el: <Fx><ZonePage index={i} /></Fx>, dark: false })),
+  ...S.faces.map((f, i): Page | null => (faceHasPage(f) ? { path: (l) => faceHref(l, f), el: <Fx><FacePage index={i} /></Fx>, dark: false } : null)).filter((x): x is Page => !!x),
+  ...S.posts.map((p, i): Page | null => (p.draft ? null : { path: (l) => postHref(l, p), el: <Fx><PostPage index={i} /></Fx>, plain: true })).filter((x): x is Page => !!x),
 ]
 
 /** Każda podstrona to osobny, wygenerowany plik HTML (SSG) — bez parametrów w trasach. */

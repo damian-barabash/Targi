@@ -4,7 +4,8 @@ import { t, ui, type Locale } from '../i18n'
 import { S } from '../content/site'
 import { link, pageHref } from '../lib/link'
 import { trackVisit } from '../lib/track'
-import { LocaleCtx } from './ui'
+import { usedFontsCss } from '../lib/fonts'
+import { Fx, LocaleCtx } from './ui'
 import Motion from './Motion'
 import { LogoRun, Logotype } from '../blocks/blocks'
 
@@ -15,16 +16,27 @@ export default function Layout({ locale }: { locale: Locale }) {
   useEffect(() => trackVisit(pathname, locale), [pathname, locale])
   return (
     <LocaleCtx.Provider value={locale}>
-      <Header locale={locale} />
+      <FontFaces />
+      <Fx>
+        <Header locale={locale} />
+      </Fx>
       <main id="main">
         <Outlet />
       </main>
-      {S.settings.partnerStrip !== false && <PartnerStrip locale={locale} />}
-      <Footer locale={locale} />
+      <Fx>
+        {S.settings.partnerStrip !== false && <PartnerStrip locale={locale} />}
+        <Footer locale={locale} />
+      </Fx>
       <Motion />
       <ScrollRestoration />
     </LocaleCtx.Provider>
   )
+}
+
+/** @font-face tylko tych krojów, których użyto w treści. */
+function FontFaces() {
+  const css = usedFontsCss()
+  return css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null
 }
 
 /** Cienki pasek z linkami tekstowymi, jak w referencji. */

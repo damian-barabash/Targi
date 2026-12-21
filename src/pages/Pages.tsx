@@ -48,7 +48,7 @@ export function ZonePage({ index }: { index: number }) {
               </Btn>
             </div>
           </div>
-          <div className="phero6__media">
+          <div className="phero6__media" data-sh={zone.shape || undefined}>
             {zone.img ? <Im at={`${at}.img`} eager sizes="(max-width: 800px) 70vw, 34vw" /> : <Img name={fallbackImg(zone.short)} eager sizes="(max-width: 800px) 70vw, 34vw" />}
           </div>
         </div>
@@ -114,7 +114,7 @@ export function FacePage({ index }: { index: number }) {
       <Seo title={`${f.name} · ${t(f.role, l)}`} description={bio.replace(/\s+/g, ' ').slice(0, 155)} image={f.img} />
       <section className="amb amb--page">
         <div className="amb__in wrap">
-          <Reveal className="amb__media">
+          <Reveal className="amb__media" shape={f.shape}>
             <Im at={`${at}.img`} eager sizes="(max-width: 860px) 90vw, 40vw" alt={f.name} />
           </Reveal>
           <Reveal className="amb__copy" delay={80}>

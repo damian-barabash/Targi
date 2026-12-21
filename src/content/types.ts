@@ -1,7 +1,8 @@
 // Kształt treści strony. Ten sam JSON: wersja robocza w panelu → migawka po publikacji → build.
 import type { T } from '../i18n'
+import type { Look } from '../lib/look'
 
-export type Btn = { label: T; link: string; variant?: 'dark' | 'light' | 'outline' | 'gold' | 'pink' }
+export type Btn = { label: T; link: string; variant?: 'dark' | 'light' | 'outline' | 'gold' | 'pink'; /** wielkość i animacja (puste = jak w bloku) */ size?: string; fx?: string }
 
 export type EventInfo = {
   brand: string
@@ -41,8 +42,8 @@ export type TicketDay = { id: string; label: T; date: string }
 export type Catering = { pricePerDay: number; name: T; desc: T }
 export type PromoCode = { code: string; kind: 'percent' | 'amount'; value: number; limit?: number; from?: string; to?: string; active?: boolean }
 /** Osoba wydarzenia. ambassador = duża sekcja „Ambasador” z biogramem; reszta = artyści, prelegenci, gwiazdy. */
-export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean; /** adres podstrony osoby, np. anna-zielinska (puste = z imienia) */ slug?: string }
-export type Zone = { slug: T; name: T; short: string; img: string; lead: T; partner: string }
+export type Face = { name: string; role: T; img: string; bio?: T; ambassador?: boolean; /** adres podstrony osoby, np. anna-zielinska (puste = z imienia) */ slug?: string; /** kształt zdjęcia (puste = jak w bloku) */ shape?: string }
+export type Zone = { slug: T; name: T; short: string; img: string; lead: T; partner: string; shape?: string }
 export type Masterclass = {
   id: string; title: T; host: string; day: T; time: string; price: number; seats: number; left: number; img: string
   /** opis warsztatu (pusta linia = akapit) */ desc?: T
@@ -92,9 +93,13 @@ export type Settings = {
   footerNote: T
   partnerStrip: boolean
   tracking: boolean
+  /** animacje domyślne: przyciski, karty i zdjęcia, wejście na ekran */
+  fxBtn?: string
+  fxCard?: string
+  fxIn?: string
 }
 
-export type Block = { id: string; type: string; hidden?: boolean; props: Record<string, any> }
+export type Block = { id: string; type: string; hidden?: boolean; props: Record<string, any>; look?: Look }
 export type PageDoc = {
   id: string
   system?: boolean

@@ -3,8 +3,14 @@ import { useState } from 'react'
 import { getIn, setIn } from '../lib/path'
 import type { SiteData } from '../content/types'
 import type { Field } from './schema'
-import { mutate, set, setLoc, translatePaths, useStore, keyOf } from './store'
+import { canEdit, mutate, set, setLoc, translatePaths, useStore, keyOf } from './store'
 import { pickMedia, thumb } from './media'
+import { plain } from '../lib/rt'
+import { allFontsCss } from '../lib/fonts'
+import { env } from './rich/core'
+import RichField from './rich/RichField'
+import { ShapePick } from './LookPanel'
+import { get } from './store'
 import { Btn, Icon } from './ui'
 
 /** Wszystkie miejsca reklamowe na stronie: z bloków stron + stałe miejsca w szablonach. */
@@ -21,7 +27,18 @@ export function allSlots(site: SiteData): { slot: string; where: string; format:
   return out.filter((x, i) => out.findIndex((y) => y.slot === x.slot) === i)
 }
 
-function TField({ path, area, placeholder }: { path: string; area?: boolean; placeholder?: string }) {
+env.pickImage = () => pickMedia('', 'auto')
+env.img = thumb
+env.pages = () => get().site.pages.map((p) => ({ id: p.id, label: p.title.pl }))
+// kroje do wyboru: przeglądarka pobiera plik dopiero, gdy krój jest na ekranie
+if (typeof document !== 'undefined' && !document.getElementById('rte-fonts')) {
+  const s = document.createElement('style')
+  s.id = 'rte-fonts'
+  s.textContent = allFontsCss()
+  document.head.append(s)
+}
+
+function TField({ path, area, placeholder, plain: noFormat, nolink, label }: { path: string; area?: boolean; placeholder?: string; plain?: boolean; nolink?: boolean; label?: string }) {
   const loc = useStore((s) => s.loc)
   const v = useStore((s) => getIn(s.site, path)) ?? {}
   const [busy, setBusy] = useState(false)
@@ -36,7 +53,9 @@ function TField({ path, area, placeholder }: { path: string; area?: boolean; pla
   const common = { value: val, placeholder: loc === 'en' ? v.pl || placeholder : placeholder, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(`${path}.${loc}`, e.target.value) }
   return (
     <div className={`tf ${loc === 'en' ? 'tf--en' : ''}`}>
-      {area ? <textarea className="in" rows={Math.min(12, Math.max(3, val.split('\n').length + 1))} {...common} /> : <input className="in" {...common} />}
+      {!noFormat ? (
+        <RichField key={loc} value={val} onChange={(x) => set(`${path}.${loc}`, x)} kind={area && !nolink ? 'block' : 'inline'} nolink={nolink} label={label} placeholder={loc === 'en' ? plain(v.pl) || placeholder : placeholder} editable={canEdit(keyOf(path))} />
+      ) : area ? <textarea className="in" rows={Math.min(12, Math.max(3, val.split('\n').length + 1))} {...common} /> : <input className="in" {...common} />}
       <div className="tf__meta">
         <button type="button" className="tf__lang" onClick={() => setLoc(loc === 'pl' ? 'en' : 'pl')} title="Przełącz język edycji">
           {loc.toUpperCase()}
@@ -165,11 +184,11 @@ function ListField({ f, path }: { f: Field; path: string }) {
             </span>
             {f.plainT ? (
               <div className="lf__plain">
-                <TField path={`${path}.${i}`} />
+                <TField path={`${path}.${i}`} plain={f.plain} nolink={f.nolink} label={f.label} />
               </div>
             ) : (
               <button type="button" className="lf__title" onClick={() => setOpen(open === i ? null : i)}>
-                {f.title?.(it, i) || `Pozycja ${i + 1}`}
+                {plain(f.title?.(it, i)) || `Pozycja ${i + 1}`}
                 <Icon n={open === i ? 'down' : 'right'} s={14} />
               </button>
             )}
@@ -197,9 +216,11 @@ function Control({ f, path }: { f: Field; path: string }) {
   const zones = useStore((s) => s.site.zones)
   switch (f.type) {
     case 't':
-      return <TField path={path} placeholder={f.placeholder} />
+      return <TField path={path} placeholder={f.placeholder} plain={f.plain} nolink={f.nolink} label={f.label} />
     case 'tarea':
-      return <TField path={path} area placeholder={f.placeholder} />
+      return <TField path={path} area placeholder={f.placeholder} plain={f.plain} nolink={f.nolink} label={f.label} />
+    case 'shape':
+      return <ShapePick path={path} none="Jak w bloku" />
     case 'str':
       return <input className="in" value={v ?? ''} placeholder={f.placeholder} onChange={(e) => set(path, e.target.value)} />
     case 'slot':

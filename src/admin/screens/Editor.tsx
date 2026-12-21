@@ -1,11 +1,14 @@
 // Edytor wizualny strony: po lewej bloki / struktura / ustawienia, po prawej żywy podgląd w ramce.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getIn, setIn } from '../../lib/path'
+import { plain } from '../../lib/rt'
 import type { Block } from '../../content/types'
 import { STORAGE } from '../api'
 import { BLOCK_DEFS, newBlock, type Field } from '../schema'
 import { canEdit, discard, mutate, redo, save, set, setLoc, toast, translatePaths, undo, untranslated, useStore } from '../store'
 import { FieldForm } from '../fields'
+import LookPanel from '../LookPanel'
+import { flushAll } from '../rich/core'
 import { pickMedia } from '../media'
 import { Badge, Btn, Empty, Icon, Tabs, ask } from '../ui'
 import { go } from '../entry'
@@ -30,13 +33,15 @@ const PAGE_FIELDS = (system: boolean): Field[] => [
   },
 ]
 
+const asPlain = (f: Field): Field => ({ ...f, plain: true, fields: f.fields?.map(asPlain) })
+
 /** Krótki podpis bloku w strukturze: pierwszy sensowny tekst z jego pól. */
 function snippet(b: Block): string {
   const p = b.props ?? {}
   for (const k of ['title', 'text', 'kicker', 'eyebrow', 'slot']) {
     const v = p[k]
     const s = typeof v === 'string' ? v : v?.pl
-    if (s) return s
+    if (s) return plain(s)
   }
   return ''
 }
@@ -52,6 +57,7 @@ export default function Editor({ pageId }: { pageId: string }) {
   const page = site.pages[idx]
   const editable = canEdit('pages')
   const [sel, setSel] = useState<string | null>(null)
+  const [part, setPart] = useState<'content' | 'look'>('content')
   const [tab, setTab] = useState<'add' | 'tree' | 'block' | 'page'>('tree')
   const [device, setDevice] = useState<Device>('desktop')
   const [insertAt, setInsertAt] = useState<number | null>(null)
@@ -76,8 +82,8 @@ export default function Editor({ pageId }: { pageId: string }) {
 
   const post = useCallback((m: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(m, window.location.origin), [])
   useEffect(() => {
-    if (ready && page) post({ t: 'state', site, pageId, loc, sel, storage: STORAGE })
-  }, [ready, site, pageId, loc, sel, post, page])
+    if (ready && page) post({ t: 'state', site, pageId, loc, sel, storage: STORAGE, scale })
+  }, [ready, site, pageId, loc, sel, post, page, scale])
 
   const blocks = page?.blocks ?? []
   const write = useCallback((next: Block[]) => mutate((s) => setIn(s, `pages.${s.pages.findIndex((p) => p.id === pageId)}.blocks`, next), [key]), [pageId, key])
@@ -127,19 +133,21 @@ export default function Editor({ pageId }: { pageId: string }) {
       else if (m.t === 'pick') {
         const r = await pickMedia(getIn(useStoreNow().site, m.path), /(^|\.)logo(Img)?$/.test(m.path) ? 'logo' : 'auto')
         if (r !== null) set(m.path, r)
-      } else if (m.t === 'chrome') {
+      } else if (m.t === 'pickText') post({ t: 'picked', id: m.id, ref: await pickMedia('', 'auto') })
+      else if (m.t === 'chrome') {
         if (await ask({ title: 'Przejść do „Menu i stopka”?', text: 'Zmiany na tej stronie zostają w wersji roboczej — nic nie przepadnie.', yes: 'Przejdź' })) go(m.to)
       } else if (m.t === 'key') m.key === 's' ? save() : m.shift ? redo() : undo()
     }
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
-  }, [act])
+  }, [act, post])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
+      const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
+        flushAll()
         save()
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault()
@@ -226,7 +234,7 @@ export default function Editor({ pageId }: { pageId: string }) {
             Odrzuć
           </Btn>
         )}
-        <Btn kind="primary" icon="check" busy={saving} disabled={!dirty || !!slugErr} onClick={() => save()}>
+        <Btn kind="primary" icon="check" busy={saving} disabled={!dirty || !!slugErr} onClick={() => (flushAll(), save())}>
           {dirty ? 'Zapisz' : 'Zapisano'}
         </Btn>
         <Btn kind="gold" icon="rocket" onClick={() => go('publish')} title="Przejdź do publikacji">
@@ -342,16 +350,29 @@ export default function Editor({ pageId }: { pageId: string }) {
                   </Btn>
                   <Btn small kind="plain" icon="trash" title="Usuń blok" onClick={() => act('del', block.id)} />
                 </div>
-                {def.source && (
+                <div className="seg ed__parts" role="group" aria-label="Ustawienia bloku">
+                  <button type="button" className={part === 'content' ? 'on' : ''} onClick={() => setPart('content')}>
+                    Treść
+                  </button>
+                  <button type="button" className={part === 'look' ? 'on' : ''} onClick={() => setPart('look')}>
+                    Wygląd i animacje
+                  </button>
+                </div>
+                {part === 'look' && (
+                  <fieldset disabled={!editable} className="plain">
+                    <LookPanel key={block.id} base={`${base}.blocks.${bi}.look`} type={block.type} block={block} />
+                  </fieldset>
+                )}
+                {part === 'content' && def.source && (
                   <button className="ed__source" onClick={() => go(def.source!.to)}>
                     <Icon n="link" s={15} />
                     <span>{def.source.label}</span>
                     <Icon n="right" s={14} />
                   </button>
                 )}
-                {def.fields.length ? (
+                {part === 'look' ? null : def.fields.length ? (
                   <fieldset disabled={!editable} className="plain">
-                    <FieldForm fields={def.fields} base={`${base}.blocks.${bi}.props`} />
+                    <FieldForm key={block.id} fields={def.fields} base={`${base}.blocks.${bi}.props`} />
                   </fieldset>
                 ) : (
                   <p className="ed__hint">Ten blok nie ma własnych ustawień — pokazuje dane z sekcji wskazanej wyżej.</p>
@@ -366,7 +387,7 @@ export default function Editor({ pageId }: { pageId: string }) {
           {tab === 'page' && (
             <>
               <fieldset disabled={!editable} className="plain">
-                <FieldForm fields={PAGE_FIELDS(Boolean(page.system))} base={base} />
+                <FieldForm fields={PAGE_FIELDS(Boolean(page.system)).map(asPlain)} base={base} />
               </fieldset>
               {slugErr && <p className="login__err">{slugErr}</p>}
               {page.system ? (

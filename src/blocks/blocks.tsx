@@ -10,7 +10,8 @@ import { date, price } from '../lib/format'
 import { faceByName, faceHasPage, faceHref, link, pageHref, postHref, zoneHref } from '../lib/link'
 import { AdSlot, Arrow, BannerSlot, Btn, Countdown, Img, More, Reveal, bannersFor, useLocale } from '../components/ui'
 import { LeadForm, NewsletterForm, leadFields, type LeadKind } from '../components/forms'
-import { E, Im, Paras, rich, useEdit } from './edit'
+import { E, Im, Paras, Rt, useEdit } from './edit'
+import { isHtml, plain, wordEm } from '../lib/rt'
 import { builtinAr, imgMeta, imgSet, imgSrc } from '../lib/img'
 import TicketShop from './TicketShop'
 
@@ -72,15 +73,16 @@ function BtnE({ at, variant = 'dark', className = '' }: { at: string; variant?: 
   const v = getIn(S, at)
   if (!has(v?.label, l) && !ed) return null
   const kind = (v?.variant || variant) as 'dark'
+  const cls = `${v?.size ? className.replace(/btn--lg/g, '') : className}${v?.size ? ` btn--${v.size}` : ''}`.trim()
   if (ed)
     return (
-      <span className={`btn btn--${kind} ${className}`}>
-        <E at={`${at}.label`} />
+      <span className={`btn btn--${kind} ${cls}`} data-fx={v?.fx || undefined}>
+        <E at={`${at}.label`} nolink />
       </span>
     )
   return (
-    <Btn to={link(l, v.link)} variant={kind} className={className}>
-      {v.label[l]}
+    <Btn to={link(l, v.link)} variant={kind} className={cls} fx={v.fx}>
+      <Rt v={v.label} />
     </Btn>
   )
 }
@@ -93,18 +95,18 @@ function MoreE({ at }: { at: string }) {
   if (ed)
     return (
       <span className="more">
-        <E at={`${at}.label`} />
+        <E at={`${at}.label`} nolink />
         <Arrow />
       </span>
     )
-  return <More to={link(l, v.link)}>{v.label[l]}</More>
+  return <More to={link(l, v.link)}><Rt v={v.label} /></More>
 }
 
 /** Nagłówek sekcji w duchu brutalizmu: ogromny tytuł na całą szerokość. */
 function Head({ at, p }: BP) {
   const l = useLocale()
   const ed = useEdit()
-  const title: string = p.title?.[l] ?? ''
+  const title: string = plain(p.title?.[l])
   if (!title && !has(p.eyebrow, l) && !ed) return null
   return (
     <Reveal className="shead">
@@ -228,7 +230,7 @@ function Tickets({ at, p }: BP) {
   return (
     <section className="sec wrap" id={p.anchor || undefined}>
       <Head at={at} p={p} />
-      <div className={`tickets tickets--n${S.tickets.filter((x) => x.active !== false).length}`}>
+      <div className={`tickets ${p.feat === 'light' ? 'tickets--light' : ''} tickets--n${S.tickets.filter((x) => x.active !== false).length}`}>
         {S.tickets.map((tk, i) => {
           if (tk.active === false) return null
           const soon = now && tk.saleFrom && now < Date.parse(tk.saleFrom)
@@ -248,7 +250,7 @@ function Tickets({ at, p }: BP) {
                   ))}
                 </ul>
               ) : (
-                <Perks items={tk.perks.map((x) => t(x, l)).filter(Boolean)} />
+                <Perks items={tk.perks.map((x) => x[l]).filter(Boolean)} />
               )}
               {soon || over ? (
                 <span className="btn btn--outline" aria-disabled="true">
@@ -276,16 +278,16 @@ function Perks({ items }: { items: string[] }) {
   const more = items.length - PERKS_SHOWN
   const fold = more > 1
   const row = (x: string, j: number) => {
-    const m = x.match(/^(.{3,70}?)\s+[–—-]\s+(.+)$/s)
+    const m = isHtml(x) ? null : x.match(/^(.{3,70}?)\s+[–—-]\s+(.+)$/s)
     return (
-      <li key={j} hidden={fold && !open && j >= PERKS_SHOWN ? true : undefined}>
+      <li key={j} data-r="text" hidden={fold && !open && j >= PERKS_SHOWN ? true : undefined}>
         {m ? (
           <>
             <b className="perk__t">{m[1]}</b>
             <span className="perk__d">{m[2]}</span>
           </>
         ) : (
-          x
+          <Rt v={x} />
         )}
       </li>
     )
@@ -313,12 +315,12 @@ export function Bio({ at, clamp = true, short = false }: { at: string; clamp?: b
   const ed = useEdit()
   const [open, setOpen] = useState(false)
   const v = getIn(S, at)
-  const text = String((v && typeof v === 'object' ? v[l] : v) ?? '')
+  const text = plain(String((v && typeof v === 'object' ? v[l] : v) ?? ''))
   if (!text && !ed) return null
   if (short && !ed)
     return (
       <div className="bio">
-        <p>{text.split(/\n{2,}/)[0]}</p>
+        <p data-r="text">{text.split(/\n{2,}/)[0]}</p>
       </div>
     )
   const long = clamp && text.length > 220
@@ -343,7 +345,7 @@ function Faces({ at, p }: BP) {
   const flagged = all.filter(({ f }) => f.ambassador)
   const amb = flagged.length ? flagged : all.filter(({ f }) => /ambasad|ambassad/i.test(`${f.role?.pl ?? ''} ${f.role?.en ?? ''}`)).slice(0, 1)
   const rest = all.filter((x) => !amb.includes(x))
-  const ambTitle = has(p.ambassadorTitle, l) ? p.ambassadorTitle[l] : l === 'pl' ? 'Ambasador' : 'Ambassador'
+  const ambTitle = l === 'pl' ? 'Ambasador' : 'Ambassador'
   return (
     <section className="sec faces6" id={p.anchor || undefined}>
       <div className="wrap">
@@ -352,12 +354,12 @@ function Faces({ at, p }: BP) {
       {amb.map(({ f, i }) => (
         <div key={i} className="amb">
           <div className="amb__in wrap">
-            <Reveal className="amb__media">
+            <Reveal className="amb__media" shape={f.shape}>
               <Im at={`faces.${i}.img`} sizes="(max-width: 860px) 90vw, 40vw" alt={f.name} />
               {p.sample && <span className="ph__label">{l === 'pl' ? 'Zdjęcie przykładowe' : 'Sample photo'}</span>}
             </Reveal>
             <Reveal className="amb__copy" delay={80}>
-              {ed ? <E at={`${at}.ambassadorTitle`} as="p" className="amb__big" /> : <p className="amb__big">{ambTitle}</p>}
+              {ed || has(p.ambassadorTitle, l) ? <E at={`${at}.ambassadorTitle`} as="p" className="amb__big" /> : <p className="amb__big" data-r="title" style={{ '--n': wordEm(ambTitle.toUpperCase()) } as CSSProperties}>{ambTitle}</p>}
               <E at={`faces.${i}.name`} as="h3" className="amb__name" />
               <E at={`faces.${i}.role`} as="p" className="amb__role" />
               <span className="rule" aria-hidden="true" />
@@ -375,7 +377,7 @@ function Faces({ at, p }: BP) {
           <div className="people__grid">
             {rest.map(({ f, i }, n) => (
               <Reveal as="article" key={i} delay={(n % 3) * 70} className="person">
-                <div className="person__media">
+                <div className="person__media" data-sh={f.shape || undefined}>
                   <Im at={`faces.${i}.img`} sizes="(max-width: 700px) 90vw, 30vw" alt={f.name} />
                 </div>
                 <E at={`faces.${i}.role`} as="p" className="person__role" />
@@ -414,8 +416,8 @@ function Tiles({ at, p }: BP) {
                 <Im at={`${at}.items.${i}.img`} sizes="(max-width: 800px) 50vw, 25vw" />
               </div>
               <div className="tile__cap">
-                <E at={`${at}.items.${i}.name`} className="tile__name" />
-                <E at={`${at}.items.${i}.meta`} className="tile__meta" />
+                <E at={`${at}.items.${i}.name`} className="tile__name" nolink />
+                <E at={`${at}.items.${i}.meta`} className="tile__meta" nolink />
               </div>
             </Link>
           </Reveal>
@@ -480,8 +482,8 @@ function Band({ at, p }: BP) {
         <E at={`${at}.kicker`} as="p" className="kicker" />
         <E at={`${at}.text`} as="p" className="band__text" />
         <div className="btn-row btn-row--center">
-          <BtnE at={`${at}.btn1`} variant="light" />
-          <BtnE at={`${at}.btn2`} variant="outline" />
+          <BtnE at={`${at}.btn1`} variant="light" className="btn--lg" />
+          <BtnE at={`${at}.btn2`} variant="outline" className="btn--lg" />
         </div>
       </Reveal>
     </section>
@@ -764,7 +766,7 @@ function Feed({ at, p }: BP) {
     return (
       <Link to={postHref(l, post)} className="feed__tile">
         <Im at={`posts.${S.posts.indexOf(post)}.img`} sizes="(max-width: 800px) 50vw, 25vw" />
-        <span className="feed__cap">{t(post.title, l)}</span>
+        <span className="feed__cap"><Rt v={post.title} /></span>
       </Link>
     )
   }
@@ -800,8 +802,8 @@ export function NewsGrid({ limit = 0 }: { limit?: number }) {
               <Im at={`posts.${S.posts.indexOf(post)}.img`} sizes="(max-width: 800px) 100vw, 33vw" />
             </div>
             <p className="post__date">{date(post.date, l)}</p>
-            <h3 className="h3">{t(post.title, l)}</h3>
-            <p className="post__excerpt">{t(post.excerpt, l)}</p>
+            <h3 className="h3" data-r="item"><Rt v={post.title} /></h3>
+            <p className="post__excerpt" data-r="text"><Rt v={post.excerpt} /></p>
           </Link>
         </Reveal>
       ))}
@@ -1088,7 +1090,7 @@ function Buttons({ at, p }: BP) {
               </span>
             ) : (
               <Link key={i} to={link(l, x.link) || '#'} className="link">
-                {t(x.label, l)}
+                <Rt v={x.label} />
               </Link>
             )
           ) : (
@@ -1285,7 +1287,7 @@ function Marquee({ at, p }: BP) {
                   <span key={k} className="marq__chunk">
                     {[0, 1, 2, 3].map((n) => (
                       <span key={n} className="marq__item">
-                        {rich(t(r, l))}
+                        <Rt v={r} />
                         <i aria-hidden="true">✦</i>
                       </span>
                     ))}
@@ -1352,7 +1354,7 @@ function Social({ at, p }: BP) {
           <Go key={j} to={ed ? '' : x.link || n.url} className="spost" label={t(x.caption, l) || n.name}>
             <Im at={`${at}.networks.${i}.posts.${j}.img`} sizes="(max-width: 700px) 50vw, 25vw" alt={t(x.caption, l)} />
             <span className="spost__ico">{netIcon(n.name)}</span>
-            {has(x.caption, l) && <span className="spost__cap">{t(x.caption, l)}</span>}
+            {has(x.caption, l) && <span className="spost__cap"><Rt v={x.caption} /></span>}
           </Go>
         ))}
         {!n.posts?.length && (
@@ -1486,16 +1488,16 @@ function Posters({ at, p }: BP) {
               </span>
               <span className="poster__body">
                 <span className="rule" aria-hidden="true" />
-                <E at={`${at}.items.${i}.title`} as="h3" className="poster__t" />
-                <E at={`${at}.items.${i}.text`} as="p" className="poster__x" />
+                <E at={`${at}.items.${i}.title`} as="h3" className="poster__t" nolink />
+                <E at={`${at}.items.${i}.text`} as="p" className="poster__x" nolink />
               </span>
               <span className="poster__foot">
                 {(has(x.cta, l) || ed) && (
                   <span className="btn btn--pink">
-                    <E at={`${at}.items.${i}.cta`} />
+                    <E at={`${at}.items.${i}.cta`} nolink />
                   </span>
                 )}
-                <E at={`${at}.items.${i}.meta`} className="poster__meta" />
+                <E at={`${at}.items.${i}.meta`} className="poster__meta" nolink />
               </span>
             </Go>
           </Reveal>

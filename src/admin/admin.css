@@ -750,3 +750,32 @@ textarea.in { height: auto; padding: 10px 12px; line-height: 1.5; resize: vertic
 .ml-blocks { grid-template-columns: minmax(0, 1fr); }
 .ml-b { overflow: hidden; }
 .ml .card__body, .ml .card > * { min-width: 0; }
+
+/* ───────── v13: zakładka „Wygląd” bloku ───────── */
+.ed__parts { display: flex; margin: 12px 0 14px; }
+.ed__parts button { flex: 1; justify-content: center; }
+.lkp { display: grid; gap: 8px; }
+.lkp__head { display: grid; gap: 8px; justify-items: start; margin-bottom: 4px; }
+.lkp__head .ed__hint { margin: 0 !important; }
+.lkp details { border: 1px solid var(--a-line); border-radius: 10px; background: #fff; }
+.lkp summary { cursor: pointer; padding: 11px 13px; font-size: 13px; font-weight: 600; color: var(--a-ink); }
+.lkp details[open] > summary { border-bottom: 1px solid var(--a-line); }
+.lkp details > :not(summary) { margin: 12px 13px !important; }
+.lk__top { display: flex; align-items: center; gap: 6px; min-height: 26px; font-size: 12.5px; color: var(--a-mute); }
+.lk__top label { flex: 1; font-weight: 600; color: var(--a-ink2); }
+.lk__n { width: 58px; height: 26px; padding: 0 6px; border: 1px solid var(--a-line2); border-radius: 6px; font: inherit; color: var(--a-ink); text-align: right; }
+.lk__x { all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--a-ink2); }
+.lk__x:hover { background: var(--a-gold-bg); }
+.lk__x:focus-visible { outline: 2px solid var(--a-ink); }
+.lk input[type='range'] { width: 100%; margin: 4px 0 0; accent-color: var(--a-ink); opacity: 0.5; }
+.lk--on input[type='range'] { opacity: 1; }
+.lk__seg { display: flex; }
+.lk__seg button { flex: 1; justify-content: center; }
+.shp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.shp button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 5px; padding: 8px 2px 7px; border: 1px solid var(--a-line); border-radius: 9px; font-size: 11.5px; color: var(--a-ink2); text-align: center; box-sizing: border-box; }
+.shp button > span { display: grid; place-items: center; height: 32px; }
+.shp i { display: block; background: var(--a-gold-l); }
+.shp button:hover { border-color: var(--a-line2); background: #fafaf9; }
+.shp .on { border-color: var(--a-ink); background: var(--a-gold-bg); color: var(--a-ink); font-weight: 600; }
+.shp .on i { background: var(--a-ink); }
+.shp button:focus-visible { outline: 2px solid var(--a-ink); outline-offset: 2px; }

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 import { DEFAULT } from '../content/default'
 import { EDITION_KEYS, type PageDoc, type SiteData } from '../content/types'
 import { getIn, setIn } from '../lib/path'
+import { forTranslation } from '../lib/rt'
 import { db, fn, rpc, type Profile } from './api'
 
 export type Edition = { id: string; name: string; year: number; is_current: boolean; created_at: string }
@@ -319,6 +320,19 @@ export function untranslated(root: any, base: string, out: { path: string; pl: s
   return out
 }
 
+/** Lista tekstów dowolnej długości → tłumaczenia (porcje po 30 tekstów i ok. 12 tys. znaków). */
+async function translateAll(texts: string[]): Promise<string[]> {
+  const out: string[] = []
+  let i = 0
+  while (i < texts.length) {
+    let j = i, len = 0
+    while (j < texts.length && j - i < 30 && (j === i || len + texts[j].length < 12_000)) len += texts[j++].length
+    out.push(...(await fn<{ texts: string[] }>('translate', { texts: texts.slice(i, j), from: 'pl', to: 'en' })).texts)
+    i = j
+  }
+  return out
+}
+
 export async function translatePaths(items: { path: string; pl: string }[]): Promise<number> {
   if (!items.length) {
     toast('Wszystkie teksty mają już aktualną wersję angielską.', 'info')
@@ -326,15 +340,27 @@ export async function translatePaths(items: { path: string; pl: string }[]): Pro
   }
   let n = 0
   try {
-    for (let i = 0; i < items.length; i += 30) {
-      const chunk = items.slice(i, i + 30)
-      const { texts } = await fn<{ texts: string[] }>('translate', { texts: chunk.map((x) => x.pl), from: 'pl', to: 'en' })
+    for (let i = 0; i < items.length; i += 20) {
+      const chunk = items.slice(i, i + 20)
+      const jobs = chunk.map((x) => forTranslation(x.pl))
+      const flat = await translateAll(jobs.flatMap((j) => j.parts))
+      const en: string[] = []
+      let at = 0
+      for (const j of jobs) {
+        const part = flat.slice(at, (at += j.parts.length))
+        try {
+          en.push(j.join(part))
+        } catch {
+          const s = j.segments()
+          en.push(s.join(await translateAll(s.texts)))
+        }
+      }
       const keys = new Set<string>()
       let site = state.site
       chunk.forEach((x, j) => {
         const cur = getIn(site, x.path) ?? {}
         const { _s, ...rest } = cur
-        site = setIn(site, x.path, { ...rest, en: texts[j] })
+        site = setIn(site, x.path, { ...rest, en: en[j] })
         keys.add(keyOf(x.path, site))
       })
       commit(site, [...keys])

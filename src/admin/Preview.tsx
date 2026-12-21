@@ -8,10 +8,26 @@ import { LocaleCtx } from '../components/ui'
 import { Footer, Header, PartnerStrip } from '../components/Layout'
 import PageView from '../blocks/PageView'
 import { EditCtx, type EditApi } from '../blocks/edit'
-import { BLOCK_DEFS } from './schema'
+import { allFontsCss } from '../lib/fonts'
+import { imgSrc } from '../lib/img'
+import { BLOCK_DEFS, kindOf } from './schema'
+import InPlace from './rich/InPlace'
+import { env, flushAll } from './rich/core'
 
-type Msg = { t: 'state'; site: SiteData; pageId: string; loc: Locale; sel: string | null; storage: string } | { t: 'scroll'; id: string }
+type Msg = { t: 'state'; site: SiteData; pageId: string; loc: Locale; sel: string | null; storage: string; scale: number } | { t: 'scroll'; id: string } | { t: 'picked'; id: number; ref: string | null }
 const up = (m: Record<string, unknown>) => window.parent.postMessage({ src: 'bhe-preview', ...m }, window.location.origin)
+
+// zdjęcie do tekstu wybiera się w panelu (okno „Media”), podgląd czeka na odpowiedź
+const waiting = new Map<number, (r: string | null) => void>()
+let reqId = 0
+env.pickImage = () =>
+  new Promise((ok) => {
+    waiting.set(++reqId, ok)
+    up({ t: 'pickText', id: reqId })
+  })
+env.img = imgSrc
+env.pages = () => S.pages.map((p) => ({ id: p.id, label: p.title.pl }))
+const FONTS_CSS = allFontsCss()
 
 const CSS = `
 html{scroll-behavior:auto}
@@ -35,9 +51,11 @@ html{scroll-behavior:auto}
 .eb__add button:hover{background:#b8003c}
 .e-txt{outline:none;cursor:text;border-radius:2px;min-width:1ch}
 .e-txt:hover{box-shadow:0 0 0 1px rgba(224,5,75,.45)}
-.e-txt:focus{box-shadow:0 0 0 2px #e0054b;background:rgba(255,255,255,.35)}
-.e-txt:empty::before{content:attr(data-ph);opacity:.4;font-style:italic}
-.eb:not(.eb--sel) .e-txt:empty{display:none}
+.e-txt:focus,.e-live{box-shadow:0 0 0 2px #e0054b}
+.e-txt:focus{outline:none}
+.eb .reveal{opacity:1}
+.e-txt:not(.e-live):empty::before{content:attr(data-ph);opacity:.4;font-style:italic}
+.eb:not(.eb--sel) .e-txt:not(.e-live):empty{display:none}
 .eb:not(.eb--sel) .btn:has(>.e-txt:empty),.eb:not(.eb--sel) .more:has(>.e-txt:empty){display:none}
 .e-multi{white-space:pre-wrap}
 [data-im]{cursor:pointer}
@@ -73,8 +91,12 @@ export function PreviewPage() {
       const m = e.data
       if (m.t === 'state') {
         RT.storage = m.storage
+        env.scale = m.scale || 1
         setSite(m.site)
         setSt((p) => ({ pageId: m.pageId, loc: m.loc, sel: m.sel, v: (p?.v ?? 0) + 1 }))
+      } else if (m.t === 'picked') {
+        waiting.get(m.id)?.(m.ref)
+        waiting.delete(m.id)
       } else if (m.t === 'scroll') {
         document.querySelector(`[data-block="${m.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
@@ -85,7 +107,7 @@ export function PreviewPage() {
     // kliknięcia: zdjęcie → biblioteka, blok → zaznaczenie; linki nie nawigują
     const click = (e: MouseEvent) => {
       const el = e.target as HTMLElement
-      if (el.closest('.eb__bar, .eb__add')) return
+      if (el.closest('.eb__bar, .eb__add, [data-rte-ui]')) return
       const a = el.closest('a')
       if (a) e.preventDefault()
       const im = el.closest<HTMLElement>('[data-im]')
@@ -107,6 +129,7 @@ export function PreviewPage() {
         const editing = (document.activeElement as HTMLElement | null)?.isContentEditable
         if (e.key.toLowerCase() === 'z' && editing) return
         e.preventDefault()
+        flushAll()
         up({ t: 'key', key: e.key.toLowerCase(), shift: e.shiftKey })
       }
     }
@@ -122,6 +145,8 @@ export function PreviewPage() {
   const api = useMemo<EditApi>(
     () => ({
       set: (path, value) => up({ t: 'set', path, value }),
+      kind: (path) => kindOf(path, (p, b) => S.pages[p]?.blocks[b]?.type),
+      Text: InPlace,
       wrap: (block: Block, i: number, el: ReactNode) => <Frame key={block.id} block={block} i={i} el={el} />,
     }),
     [],
@@ -132,7 +157,7 @@ export function PreviewPage() {
   const total = page?.blocks.length ?? 0
   return (
     <LocaleCtx.Provider value={st.loc}>
-      <style>{CSS}</style>
+      <style dangerouslySetInnerHTML={{ __html: FONTS_CSS + CSS }} />
       <SelCtx.Provider value={{ sel: st.sel, total }}>
         <EditCtx.Provider value={api}>
           <div className="e-chrome" data-note="Menu edytujesz w „Menu i stopka” — kliknij, aby przejść" data-to="nav" style={{ minHeight: 64 }}>

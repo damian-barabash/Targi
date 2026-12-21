@@ -106,7 +106,7 @@ export function analyze(p: SeoInput): { checks: Check[]; score: number; stats: S
   // Treść
   add('words', words >= 500 ? 'good' : words >= 300 ? 'warn' : 'bad', 'Długość treści', `${words} słów. ${words >= 500 ? 'Wystarczająco, by Google uznał wpis za wartościowy.' : words >= 300 ? 'Minimum spełnione, 500+ słów daje większe szanse.' : 'Za mało, celuj w co najmniej 300, najlepiej 500+ słów.'}`, 3)
   const needH = Math.floor(words / 250)
-  add('headings', headings >= Math.max(1, needH) || words < 200 ? 'good' : headings ? 'warn' : 'bad', 'Śródtytuły', headings ? `${headings} śródtytuł(y). ${headings < needH ? `Przy tej długości przydałyby się ${needH}.` : 'Tekst łatwo przejrzeć.'}` : 'Podziel tekst śródtytułami: linia zaczynająca się od „## ”.', 2)
+  add('headings', headings >= Math.max(1, needH) || words < 200 ? 'good' : headings ? 'warn' : 'bad', 'Śródtytuły', headings ? `${headings} śródtytuł(y). ${headings < needH ? `Przy tej długości przydałyby się ${needH}.` : 'Tekst łatwo przejrzeć.'}` : 'Podziel tekst śródtytułami: kliknij akapit i wybierz „Śródtytuł” z paska nad treścią.', 2)
   add('paras', longestPara <= 110 ? 'good' : longestPara <= 160 ? 'warn' : 'bad', 'Akapity', longestPara <= 110 ? 'Akapity mają przyjazną długość.' : `Najdłuższy akapit ma ${longestPara} słów. Podziel go: 2-4 zdania na akapit.`, 1)
   const longPct = sents.length ? Math.round((longS / sents.length) * 100) : 0
   add('sentences', avg <= 20 && longPct <= 25 ? 'good' : avg <= 24 ? 'warn' : 'bad', 'Długość zdań', `Średnio ${avg.toFixed(0)} słów w zdaniu${longS ? `, ${longS} bardzo długich` : ''}. ${avg > 20 || longPct > 25 ? 'Skróć zdania: łatwiej się czyta, także na telefonie.' : 'Czyta się lekko.'}`, 1)

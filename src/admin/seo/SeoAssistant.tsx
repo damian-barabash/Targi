@@ -1,6 +1,7 @@
 // Asystent SEO obok okna edycji wpisu: ocena na żywo, rady AI po polsku, przepisanie tekstu według zaleceń.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getIn, setIn } from '../../lib/path'
+import { htmlMd, keepImages, plain } from '../../lib/rt'
 import { fnStream } from '../api'
 import { canEdit, errText, mutate, set, toast, useStore } from '../store'
 import { Icon } from '../ui'
@@ -109,9 +110,10 @@ export default function SeoAssistant({ base }: { base: string }) {
   }, [open])
 
   const input: SeoInput = {
-    title: post?.title?.[loc] ?? '',
-    excerpt: post?.excerpt?.[loc] ?? '',
-    body: post?.body?.[loc] ?? '',
+    title: plain(post?.title?.[loc]),
+    excerpt: plain(post?.excerpt?.[loc]),
+    // formatowanie (kroje, kolory, zdjęcia) nie liczy się do oceny; nagłówki i listy tak
+    body: htmlMd(post?.body?.[loc] ?? ''),
     slug: post?.slug ?? '',
     keyword: post?.keyword?.[loc] ?? '',
     img: post?.img ?? '',
@@ -199,8 +201,9 @@ export default function SeoAssistant({ base }: { base: string }) {
   }
 
   function apply() {
-    setBackup({ title: input.title, excerpt: input.excerpt, body: input.body })
-    write({ title: rw.title || input.title, excerpt: rw.excerpt || input.excerpt, body: rw.body || input.body })
+    const was = { title: post?.title?.[loc] ?? '', excerpt: post?.excerpt?.[loc] ?? '', body: post?.body?.[loc] ?? '' }
+    setBackup(was)
+    write({ title: rw.title || was.title, excerpt: rw.excerpt || was.excerpt, body: rw.body ? keepImages(was.body, rw.body) : was.body })
     setRPhase('idle'), setRRaw(''), setAPhase('idle'), setARaw('')
     toast('Wpis przepisany. Sprawdź tekst i kliknij „Zapisz” u góry.')
   }

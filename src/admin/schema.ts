@@ -7,7 +7,7 @@ export type Field = {
   name: string
   label: string
   /** t = tekst PL/EN, tarea = dłuższy tekst PL/EN, str/area = bez tłumaczenia */
-  type: 't' | 'tarea' | 'str' | 'area' | 'num' | 'bool' | 'img' | 'link' | 'select' | 'list' | 'group' | 'date' | 'datetime' | 'slot' | 'slots'
+  type: 't' | 'tarea' | 'shape' | 'str' | 'area' | 'num' | 'bool' | 'img' | 'link' | 'select' | 'list' | 'group' | 'date' | 'datetime' | 'slot' | 'slots'
   options?: { value: string | number; label: string }[] | 'zones' | 'emails'
   fields?: Field[]
   /** podpis pozycji listy */
@@ -18,7 +18,62 @@ export type Field = {
   /** lista prostych tekstów PL/EN (bez pól wewnętrznych) */
   plainT?: boolean
   placeholder?: string
+  /** bez formatowania: nazwy używane w e-mailach, menu, Google, opisach alt */
+  plain?: boolean
+  /** tekst leży w przycisku lub klikalnej karcie, więc bez linków w środku */
+  nolink?: boolean
 }
+
+export const SHAPES = [
+  { value: 'blob', label: 'Kropla' },
+  { value: 'circle', label: 'Koło' },
+  { value: 'oval', label: 'Owal' },
+  { value: 'arch', label: 'Łuk' },
+  { value: 'square', label: 'Kwadrat' },
+  { value: 'portrait', label: 'Pion' },
+  { value: 'landscape', label: 'Poziom' },
+]
+export const BTN_SIZES = [
+  { value: 'sm', label: 'Mały' },
+  { value: 'md', label: 'Średni' },
+  { value: 'lg', label: 'Duży' },
+  { value: 'xl', label: 'Bardzo duży' },
+]
+export const BTN_FX = [
+  { value: 'grow', label: 'Powiększenie' },
+  { value: 'lift', label: 'Uniesienie z cieniem' },
+  { value: 'shine', label: 'Połysk (smuga światła)' },
+  { value: 'fill', label: 'Wypełnienie kolorem od lewej' },
+  { value: 'arrow', label: 'Wysuwana strzałka' },
+  { value: 'glow', label: 'Bordowa poświata' },
+  { value: 'magnet', label: 'Magnes (idzie za kursorem)' },
+  { value: 'pulse', label: 'Pulsowanie' },
+  { value: 'none', label: 'Bez animacji' },
+]
+export const CARD_FX = [
+  { value: 'lift', label: 'Uniesienie' },
+  { value: 'zoom', label: 'Powiększenie zdjęcia' },
+  { value: 'tilt', label: 'Przechył 3D za kursorem' },
+  { value: 'focus', label: 'Wyróżnienie (reszta przygasa)' },
+  { value: 'color', label: 'Z czarno-białego w kolor' },
+  { value: 'glow', label: 'Bordowa ramka i poświata' },
+  { value: 'none', label: 'Bez animacji' },
+]
+export const ENTER_FX = [
+  { value: 'rise', label: 'Delikatnie z dołu' },
+  { value: 'up', label: 'Wyraźnie z dołu' },
+  { value: 'left', label: 'Z lewej' },
+  { value: 'right', label: 'Z prawej' },
+  { value: 'zoom', label: 'Przybliżenie' },
+  { value: 'blur', label: 'Z rozmycia w ostrość' },
+  { value: 'fade', label: 'Samo przenikanie' },
+  { value: 'none', label: 'Bez animacji' },
+]
+const auto = (label: string, list: { value: string; label: string }[]) => [{ value: '', label }, ...list]
+const BTN_LOOK: Field[] = [
+  { name: 'size', label: 'Wielkość', type: 'select', half: true, options: auto('Jak w bloku', BTN_SIZES) },
+  { name: 'fx', label: 'Po najechaniu', type: 'select', half: true, options: auto('Jak w bloku', BTN_FX) },
+]
 
 const T0 = (): T => ({ pl: '', en: '' })
 const TT = (pl: string, en: string): T => ({ pl, en })
@@ -29,6 +84,7 @@ const btn = (name: string, label: string): Field => ({
   fields: [
     { name: 'label', label: 'Napis', type: 't', half: true },
     { name: 'link', label: 'Prowadzi do', type: 'link', half: true },
+    ...(name === 'more' ? [] : BTN_LOOK),
   ],
 })
 const HEAD: Field[] = [
@@ -65,7 +121,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
     label: 'Tekst + zdjęcie', group: 'Podstawowe', icon: 'split', desc: 'Tekst z jednej strony, duże zdjęcie z drugiej',
     fields: [
       { name: 'kicker', label: 'Nadtytuł', type: 't' },
-      { name: 'title', label: 'Tytuł', type: 't', help: 'Słowo w *gwiazdkach* zostanie wyróżnione kursywą.' },
+      { name: 'title', label: 'Tytuł', type: 't', help: 'Słowo w *gwiazdkach* = akcent (przycisk A* w edytorze).' },
       { name: 'text', label: 'Tekst', type: 'tarea', help: 'Pusta linia = nowy akapit.' },
       { name: 'list', label: 'Lista punktów', type: 'list', plainT: true, make: T0 },
       { name: 'facts', label: 'Fakty (etykieta + wartość)', type: 'list', fields: [{ name: 'k', label: 'Etykieta', type: 't', half: true }, { name: 'v', label: 'Wartość', type: 't', half: true }], title: (x) => x.k?.pl, make: () => ({ k: T0(), v: T0() }) },
@@ -78,7 +134,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   },
   text: {
     label: 'Tekst', group: 'Podstawowe', icon: 'text', desc: 'Tytuł i dłuższy tekst (regulaminy, artykuły)',
-    fields: [{ name: 'title', label: 'Tytuł', type: 't' }, { name: 'body', label: 'Treść', type: 'tarea', help: 'Pusta linia = nowy akapit. Linia zaczynająca się od „## ” to śródtytuł.' }],
+    fields: [{ name: 'title', label: 'Tytuł', type: 't' }, { name: 'body', label: 'Treść', type: 'tarea', help: 'Zaznacz tekst, aby go sformatować. Śródtytuł wybierzesz z listy „Akapit”.' }],
     make: () => ({ title: TT('Tytuł', 'Title'), body: TT('Treść…', 'Content…') }),
   },
   band: {
@@ -444,6 +500,7 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'bio', label: 'Kim jest (opis / biogram)', type: 'tarea', help: 'Pusta linia = nowy akapit. Osoba z biogramem dostaje własną podstronę /twarze/imie-nazwisko/, a jej imię na karcie masterclass staje się linkiem.' },
       { name: 'slug', label: 'Adres podstrony (opcjonalnie)', type: 'str', half: true, help: 'Puste = z imienia i nazwiska, np. anna-zielinska.' },
       { name: 'img', label: 'Zdjęcie (pionowe)', type: 'img' },
+      { name: 'shape', label: 'Kształt zdjęcia tej osoby', type: 'shape', help: 'Puste = kształt ustawiony w zakładce „Wygląd” bloku „Twarze”.' },
     ],
   },
   experts: {
@@ -456,7 +513,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Strefa', get: (x) => x.name?.pl }, { label: 'Partner', get: (x) => x.partner }, { label: 'Adres', get: (x) => `/strefy/${x.slug?.pl}` }],
     make: () => { const id = Math.random().toString(36).slice(2, 6); return { slug: TT(`strefa-${id}`, `zone-${id}`), short: `strefa-${id}`, name: TT('Nowa strefa', 'New zone'), img: 'zone-hair', lead: T0(), partner: '' } },
     fields: [
-      { name: 'name', label: 'Nazwa', type: 't', half: true }, { name: 'partner', label: 'Partner strefy', type: 'str', half: true }, { name: 'lead', label: 'Opis', type: 'tarea' }, { name: 'img', label: 'Zdjęcie', type: 'img' },
+      { name: 'name', label: 'Nazwa', type: 't', half: true }, { name: 'partner', label: 'Partner strefy', type: 'str', half: true }, { name: 'lead', label: 'Opis', type: 'tarea' }, { name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'shape', label: 'Kształt zdjęcia na podstronie strefy', type: 'shape' },
       { name: 'slug', label: 'Adres podstrony (bez spacji)', type: 't', half: true }, { name: 'short', label: 'Krótki kod (filtry, program, wystawcy)', type: 'str', half: true, help: 'Nie zmieniaj, jeśli strefa ma już wystawców i punkty programu.' },
     ],
   },
@@ -485,7 +542,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     cols: [{ label: '', get: (x) => x.img, img: true, w: '56px' }, { label: 'Tytuł', get: (x) => x.title?.pl }, { label: 'Data', get: (x) => x.date, w: '110px' }, { label: 'Status', get: (x) => (x.draft ? 'Szkic' : 'Na stronie'), w: '100px' }],
     make: () => ({ slug: `wpis-${Date.now().toString(36)}`, title: TT('Nowy wpis', 'New post'), date: new Date().toISOString().slice(0, 10), img: 'event-stage', excerpt: T0(), body: T0(), draft: true }),
     fields: [
-      { name: 'title', label: 'Tytuł', type: 't' }, { name: 'excerpt', label: 'Zajawka', type: 'tarea' }, { name: 'body', label: 'Treść', type: 'tarea', help: 'Pusta linia = nowy akapit. „## ” na początku linii = śródtytuł.' },
+      { name: 'title', label: 'Tytuł', type: 't' }, { name: 'excerpt', label: 'Zajawka', type: 'tarea' }, { name: 'body', label: 'Treść', type: 'tarea', help: 'Zaznacz tekst, aby zmienić krój, wielkość, kolor albo dodać link. Zdjęcie wstawisz ikoną obrazka, adresy WWW same zamieniają się w linki.' },
       { name: 'img', label: 'Zdjęcie', type: 'img' }, { name: 'date', label: 'Data', type: 'date', half: true }, { name: 'slug', label: 'Adres wpisu', type: 'str', half: true, help: 'Małe litery i myślniki. Nie zmieniaj po publikacji.' },
       { name: 'draft', label: 'Szkic (nie pokazuj na stronie)', type: 'bool' },
     ],
@@ -503,6 +560,9 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'social', label: 'Media społecznościowe', type: 'list', title: (x) => x.name, make: () => ({ name: 'Instagram', url: 'https://' }), fields: [{ name: 'name', label: 'Nazwa', type: 'str', half: true }, { name: 'url', label: 'Adres profilu', type: 'str', half: true }] },
       { name: 'footerNote', label: 'Dopisek w stopce', type: 't', help: 'Np. informacja, że strona jest wersją roboczą. Zostaw puste, aby ukryć.' },
       { name: 'partnerStrip', label: 'Pasek partnerów na dole każdej strony', type: 'bool', half: true }, { name: 'tracking', label: 'Licznik odwiedzin (bez cookies)', type: 'bool', half: true },
+      { name: 'fxBtn', label: 'Przyciski po najechaniu (cała strona)', type: 'select', options: auto('Powiększenie (domyślnie)', BTN_FX.slice(1)), help: 'Każdy blok i przycisk może mieć własne ustawienie.' },
+      { name: 'fxCard', label: 'Karty i zdjęcia po najechaniu (cała strona)', type: 'select', options: auto('Uniesienie (domyślnie)', CARD_FX.slice(1)) },
+      { name: 'fxIn', label: 'Pojawianie się przy przewijaniu (cała strona)', type: 'select', options: auto('Delikatnie z dołu (domyślnie)', ENTER_FX.slice(1)) },
     ],
   },
 }
@@ -527,3 +587,41 @@ export const BANNER_FIELDS: Field[] = [
   { name: 'from', label: 'Emisja od', type: 'date', half: true }, { name: 'to', label: 'Emisja do', type: 'date', half: true },
   { name: 'weight', label: 'Waga w rotacji', type: 'num', half: true, help: '2 = pokazuje się dwa razy częściej niż baner z wagą 1.' }, { name: 'active', label: 'Aktywny', type: 'bool', half: true },
 ]
+
+/* ───────── które pola mają pełny edytor tekstu ───────── */
+const PLAIN = /^(heading|alt|imgAlt|submit|success|groupNote|payNotice)$/
+function mark(fields: Field[], plain = false) {
+  // tekst obok pola „link” leży w przycisku albo klikalnej karcie
+  const linked = fields.some((f) => f.type === 'link')
+  for (const f of fields) {
+    if (plain || PLAIN.test(f.name)) f.plain = true
+    if (linked && (f.type === 't' || f.type === 'tarea')) f.nolink = true
+    if (f.fields) mark(f.fields, plain)
+  }
+}
+Object.values(BLOCK_DEFS).forEach((d) => mark(d.fields))
+for (const [k, d] of Object.entries(COLLECTIONS)) mark(d.fields, ['event', 'settings', 'ticketDays', 'catering', 'promoCodes', 'exhibitors', 'partners'].includes(k))
+mark(NAV_FIELDS, true)
+mark(BANNER_FIELDS)
+const field = (k: string, n: string) => COLLECTIONS[k].fields.find((f) => f.name === n)!
+for (const [k, n] of [['tickets', 'name'], ['zones', 'name'], ['zones', 'slug'], ['masterclasses', 'title'], ['masterclasses', 'day'], ['program', 'day']]) field(k, n).plain = true
+for (const n of ['title', 'excerpt']) field('posts', n).nolink = true
+
+/** Rodzaj pola pod ścieżką (np. „pages.0.blocks.2.props.items.1.text”) — dla edycji na stronie. */
+export function kindOf(path: string, blockType: (page: number, block: number) => string | undefined): 'plain' | 'inline' | 'block' {
+  const k = path.split('.')
+  let fields: Field[] | undefined
+  if (k[0] === 'pages') {
+    fields = BLOCK_DEFS[blockType(Number(k[1]), Number(k[3])) ?? '']?.fields
+    k.splice(0, 5)
+  } else if (k[0] === 'banners') fields = (k.shift(), BANNER_FIELDS)
+  else fields = COLLECTIONS[k.shift()!]?.fields
+  let f: Field | undefined
+  for (const s of k) {
+    if (/^\d+$/.test(s)) continue
+    f = fields?.find((x) => x.name === s)
+    fields = f?.fields
+  }
+  if (!f || f.plain) return 'plain'
+  return f.type === 'tarea' && !f.nolink ? 'block' : f.type === 't' || f.plainT ? 'inline' : 'plain'
+}

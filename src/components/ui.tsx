@@ -4,6 +4,7 @@ import { Head } from 'vite-react-ssg'
 import type { Locale } from '../i18n'
 import { imgSet, imgSrc } from '../lib/img'
 import { link } from '../lib/link'
+import { lookProps } from '../lib/look'
 import { trackAd } from '../lib/track'
 import { RT, S } from '../content/site'
 import type { Banner } from '../content/types'
@@ -29,23 +30,33 @@ type BtnProps = {
   variant?: 'dark' | 'light' | 'outline' | 'gold' | 'pink'
   arrow?: boolean
   className?: string
+  /** animacja po najechaniu (puste = jak w bloku) */
+  fx?: string
 }
 
 /** Mała prostokątna etykieta-przycisk, jak w referencji. */
-export function Btn({ to, children, variant = 'dark', arrow = false, className = '' }: BtnProps) {
+export function Btn({ to, children, variant = 'dark', arrow = false, className = '', fx }: BtnProps) {
   const cls = `btn btn--${variant} ${className}`
+  const at = { className: cls, 'data-fx': fx || undefined }
   const inner = (
     <>
       <span>{children}</span>
       {arrow && <Arrow />}
     </>
   )
-  if (/^(https?:|mailto:|tel:|#)/.test(to) || !to) return <a className={cls} href={to || '#'}>{inner}</a>
-  return <Link className={cls} to={to}>{inner}</Link>
+  if (/^(https?:|mailto:|tel:|#)/.test(to) || !to) return <a {...at} href={to || '#'}>{inner}</a>
+  return <Link {...at} to={to}>{inner}</Link>
 }
 
 /** Link tekstowy ze strzałką. */
 export function More({ to, children }: { to: string; children: ReactNode }) {
+  if (/^(https?:|mailto:|tel:|#)/.test(to))
+    return (
+      <a className="more" href={to}>
+        <span>{children}</span>
+        <Arrow />
+      </a>
+    )
   return (
     <Link className="more" to={to}>
       <span>{children}</span>
@@ -88,8 +99,14 @@ function observeReveal(el: HTMLElement) {
     (entries) => {
       for (const e of entries)
         if (e.isIntersecting) {
-          e.target.classList.add('reveal--in')
-          revealIO!.unobserve(e.target)
+          const el = e.target as HTMLElement
+          el.classList.add('reveal--in')
+          revealIO!.unobserve(el)
+          // po wejściu na ekran opóźnienie nie może spowalniać animacji po najechaniu
+          setTimeout(() => {
+            el.style.transitionDelay = ''
+            el.classList.remove('reveal--wait', 'reveal--in')
+          }, 1400)
         }
     },
     { rootMargin: '0px 0px -8% 0px' },
@@ -99,18 +116,21 @@ function observeReveal(el: HTMLElement) {
 }
 
 /** Delikatne pojawianie się przy przewijaniu. Bez JS treść jest widoczna. */
-export function Reveal({ children, className = '', delay = 0, as: Tag = 'div', style }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'section' | 'li' | 'article'; style?: React.CSSProperties }) {
+export function Reveal({ children, className = '', delay = 0, as: Tag = 'div', style, shape }: { children: ReactNode; className?: string; delay?: number; /** kształt zdjęcia */ shape?: string; as?: 'div' | 'section' | 'li' | 'article'; style?: React.CSSProperties }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     const el = ref.current
     if (!el || !('IntersectionObserver' in window)) return
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+      el.style.transitionDelay = ''
+      return
+    }
     el.classList.add('reveal--wait')
     return observeReveal(el)
   }, [])
   return (
     // @ts-expect-error polymorphic ref
-    <Tag ref={ref} className={`reveal ${className}`} style={delay || style ? { ...style, ...(delay ? { transitionDelay: `${delay}ms` } : null) } : undefined}>
+    <Tag ref={ref} data-sh={shape || undefined} className={`reveal ${className}`} style={delay || style ? { ...style, ...(delay ? { transitionDelay: `${delay}ms` } : null) } : undefined}>
       {children}
     </Tag>
   )
@@ -246,9 +266,9 @@ export function AdSlot({ slot, format = 'wide' }: { slot: string; format?: 'wide
   if (format === 'bar')
     return (
       <AdLink banner={b} slot={slot} className="adbar" innerRef={ref}>
-        <E at={`${at}.kicker`} className="adbar__k" />
-        <E at={`${at}.brand`} className="adbar__logo" />
-        <E at={`${at}.claim`} className="adbar__txt" />
+        <E at={`${at}.kicker`} className="adbar__k" nolink />
+        <E at={`${at}.brand`} className="adbar__logo" nolink />
+        <E at={`${at}.claim`} className="adbar__txt" nolink />
       </AdLink>
     )
   return (
@@ -260,11 +280,11 @@ export function AdSlot({ slot, format = 'wide' }: { slot: string; format?: 'wide
         <span className="ad__label">
           {label}
         </span>
-        <E at={`${at}.brand`} className="ad__brand" />
-        <E at={`${at}.claim`} className="ad__claim" />
+        <E at={`${at}.brand`} className="ad__brand" nolink />
+        <E at={`${at}.claim`} className="ad__claim" nolink />
         {(b.cta?.[l] || ed) && (
           <span className="ad__cta">
-            <E at={`${at}.cta`} /> →
+            <E at={`${at}.cta`} nolink /> →
           </span>
         )}
       </div>
@@ -288,14 +308,19 @@ export function BannerSlot({ slot, wide = false }: { slot: string; wide?: boolea
       <span className="bnr__label">
         {l === 'pl' ? 'Reklama' : 'Ad'}
       </span>
-      <E at={`${at}.kicker`} className="bnr__kicker" />
-      <E at={`${at}.brand`} className="bnr__brand" />
-      <E at={`${at}.claim`} className="bnr__claim" />
+      <E at={`${at}.kicker`} className="bnr__kicker" nolink />
+      <E at={`${at}.brand`} className="bnr__brand" nolink />
+      <E at={`${at}.claim`} className="bnr__claim" nolink />
       {(b.cta?.[l] || ed) && (
         <span className="bnr__cta">
-          <E at={`${at}.cta`} /> →
+          <E at={`${at}.cta`} nolink /> →
         </span>
       )}
     </AdLink>
   )
+}
+
+/** Opakowanie z animacjami domyślnymi (nagłówek, stopka, szablony stref / osób / wpisów). Nie tworzy własnej ramki. */
+export function Fx({ children }: { children: ReactNode }) {
+  return <div {...lookProps()}>{children}</div>
 }

@@ -1,35 +1,66 @@
 // Edycja „na miejscu”: na stronie publicznej E/Im renderują zwykły tekst i zdjęcie,
 // w podglądzie panelu (EditCtx) tekst jest edytowalny, a kliknięcie zdjęcia otwiera bibliotekę mediów.
-import { Fragment, createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, useEffect, useRef, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { S } from '../content/site'
+import type { Locale, T } from '../i18n'
 import type { Block } from '../content/types'
 import { getIn } from '../lib/path'
-import { facePosition, imgMeta, imgSet, imgSrc } from '../lib/img'
+import { builtinAr, facePosition, imgMeta, imgSet, imgSrc } from '../lib/img'
+import { link } from '../lib/link'
+import { URL_RE, cleanHtml, hasBlocks, isHtml, listItem, urlHref, wordEm } from '../lib/rt'
 import { useLocale } from '../components/ui'
 
+export type TextKind = 'plain' | 'inline' | 'block'
+export type EditTextProps = { as: Tag; className?: string; style?: CSSProperties; role?: string; value: string; kind: TextKind; nolink?: boolean; at: string; save: (v: string) => void }
 export type EditApi = {
   set: (path: string, value: unknown) => void
   /** ramka bloku w podglądzie panelu */
   wrap?: (block: Block, index: number, el: ReactNode) => ReactNode
+  /** rodzaj pola: bez formatowania / jedna linia / dłuższy tekst */
+  kind: (path: string) => TextKind
+  /** edytor tekstu na miejscu (tylko w panelu, żeby nie obciążał strony) */
+  Text: ComponentType<EditTextProps>
 }
 export const EditCtx = createContext<EditApi | null>(null)
 export const useEdit = () => useContext(EditCtx)
 
-/** *tekst* → kursywa (akcent w nagłówkach). */
-export function rich(s: string): ReactNode {
-  if (!s.includes('*')) return s
-  // **pogrubienie**, potem *wyróżnienie*
+/** Nowe linie → <br>, opcjonalnie adresy WWW i e-maile → linki. */
+function lines(s: string, links: boolean, k = ''): ReactNode {
+  if (!s.includes('\n') && !(links && s.match(URL_RE))) return s
+  return s.split('\n').map((x, i) => (
+    <Fragment key={`${k}${i}`}>
+      {i > 0 && <br />}
+      {links ? x.split(URL_RE).map((u, j) => (j % 2 ? <a key={j} href={urlHref(u)} {...(u.includes('@') && !u.includes('/') ? {} : { target: '_blank', rel: 'noopener' })}>{u}</a> : u)) : x}
+    </Fragment>
+  ))
+}
+
+/** Proste znaczniki: *tekst* → wyróżnienie (akcent w nagłówkach), **tekst** → pogrubienie. */
+export function rich(s: string, links = false): ReactNode {
+  if (!s.includes('*')) return lines(s, links)
   return s.split(/\*\*([^*]+)\*\*/g).map((part, i) =>
-    i % 2 ? <strong key={i}>{part}</strong> : part.includes('*') ? <Fragment key={i}>{part.split(/\*([^*]+)\*/g).map((x, j) => (j % 2 ? <em key={j}>{x}</em> : x))}</Fragment> : part,
+    i % 2 ? <strong key={i}>{part}</strong> : part.includes('*') ? <Fragment key={i}>{part.split(/\*([^*]+)\*/g).map((x, j) => (j % 2 ? <em key={j}>{x}</em> : <Fragment key={j}>{lines(x, links)}</Fragment>))}</Fragment> : <Fragment key={i}>{lines(part, links)}</Fragment>,
   )
 }
 
-/** Punkt listy: „- ”, „• ”, „* ”, „✅ ”, „✔ ”. Zwraca [czy „ptaszek”, tekst] albo null. */
-const LI = /^\s*(?:[-–•*·]|✅|✔️?|☑️?)\s*\t?\s*(.+)$/u
-function listItem(line: string): [boolean, string] | null {
-  if (/^\s*\*\S/.test(line) || /^\s*[-–]\S/.test(line)) return null // *wyróżnienie*, **pogrubienie** i „-10%” to nie lista
-  const m = line.match(LI)
-  return m ? [/^\s*(✅|✔|☑)/u.test(line), m[1]] : null
+/** HTML z edytora → bezpieczny HTML do pokazania (adresy stron, zdjęcia z biblioteki). */
+export function showHtml(s: string, l: Locale, o: { inline?: boolean; nolink?: boolean } = {}): string {
+  return cleanHtml(s, {
+    ...o,
+    href: (h) => link(l, h) || '#',
+    img: (ref) => {
+      const ar = imgMeta(ref)?.ar || builtinAr(ref)
+      return { src: imgSrc(ref), srcset: imgSet(ref), w: ar ? 1600 : undefined, h: ar ? Math.round(1600 / ar) : undefined }
+    },
+  })
+}
+
+/** Krótki tekst wewnątrz przycisku, linku, kafla — z formatowaniem, bez linków w środku. */
+export function Rt({ v }: { v: T | string | undefined }) {
+  const l = useLocale()
+  const s = typeof v === 'string' ? v : (v?.[l] ?? '')
+  if (!isHtml(s)) return <>{rich(s)}</>
+  return <span dangerouslySetInnerHTML={{ __html: showHtml(s, l, { inline: true, nolink: true }) }} />
 }
 
 /** Akapit z treści: zwykłe linie → <p>, kolejne punkty → <ul>. */
@@ -38,11 +69,11 @@ function Chunk({ text, className }: { text: string; className?: string }) {
   let para: string[] = []
   let list: [boolean, string][] = []
   const flush = () => {
-    if (para.length) out.push(<p key={out.length} className={className}>{rich(para.join('\n'))}</p>)
+    if (para.length) out.push(<p key={out.length} className={className} data-r="text">{rich(para.join('\n'), true)}</p>)
     if (list.length)
       out.push(
-        <ul key={out.length} className={`prose-list ${list.every(([c]) => c) ? 'prose-list--check' : ''}`}>
-          {list.map(([, x], i) => <li key={i}>{rich(x)}</li>)}
+        <ul key={out.length} data-r="text" className={`prose-list ${list.every(([c]) => c) ? 'prose-list--check' : ''}`}>
+          {list.map(([, x], i) => <li key={i}>{rich(x, true)}</li>)}
         </ul>,
       )
     para = []
@@ -52,11 +83,7 @@ function Chunk({ text, className }: { text: string; className?: string }) {
     if (!line.trim()) continue
     const li = listItem(line)
     if (li) {
-      if (para.length) {
-        const p = para
-        para = []
-        out.push(<p key={out.length} className={className}>{rich(p.join('\n'))}</p>)
-      }
+      if (para.length) flush()
       list.push(li)
     } else {
       if (list.length) flush()
@@ -67,53 +94,40 @@ function Chunk({ text, className }: { text: string; className?: string }) {
   return <>{out}</>
 }
 
-type Tag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div' | 'li' | 'dt' | 'dd' | 'summary' | 'strong'
+export type Tag = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'div' | 'li' | 'dt' | 'dd' | 'summary' | 'strong'
 
-/** Tekst z treści pod ścieżką `at` (pole dwujęzyczne lub zwykły napis). */
-export function E({ at, as: T = 'span', className, multiline = false }: { at: string; as?: Tag; className?: string; multiline?: boolean }) {
+/** Rola tekstu (tytuł, tytuł pozycji, tekst, nadtytuł) — do niej odnoszą się suwaki w zakładce „Wygląd”. */
+export function roleOf(at: string, className = ''): string | undefined {
+  if (/(^|\s)band__text/.test(className)) return 'title'
+  const k = at.split('.').filter((x) => !/^\d+$/.test(x)).at(-1) ?? ''
+  const nested = !at.startsWith('pages.') || /\.props\.\w+\.\d+\./.test(at)
+  if (/^(title|headline|ambassadorTitle|othersTitle|quoteTitle)$/.test(k)) return nested ? 'item' : 'title'
+  if (/^(name|host|q|k|value|brand)$/.test(k)) return 'item'
+  if (/^(eyebrow|kicker|role|hostRole|badge|tier|noteKicker)$/.test(k)) return 'kick'
+  if (/^(text|lead|body|bio|desc|hostBio|a|v|othersText|perks|list|note|noteText|caption|meta|claim|excerpt|quoteText|category|badgeSub)$/.test(k)) return 'text'
+  return undefined
+}
+
+/** Tekst z treści pod ścieżką `at` (pole dwujęzyczne lub zwykły napis). `nolink` = leży w większym linku. */
+export function E({ at, as: T = 'span', className, nolink = false }: { at: string; as?: Tag; className?: string; nolink?: boolean }) {
   const l = useLocale()
   const ed = useEdit()
   const raw = getIn(S, at)
   const isT = raw !== null && typeof raw === 'object'
   const text: string = String((isT ? raw[l] : raw) ?? '')
-  if (!ed) return text ? <T className={className}>{rich(text)}</T> : null
-  return <Editable T={T} className={className} text={text} multiline={multiline} at={at} save={(v) => ed.set(isT ? `${at}.${l}` : at, v)} />
-}
-
-function Editable({ T, className, text, multiline, at, save }: { T: Tag; className?: string; text: string; multiline: boolean; at: string; save: (v: string) => void }) {
-  // *wyróżnienie* widać jako kursywę, a podczas pisania — jako gwiazdki
-  const [raw, setRaw] = useState(false)
-  return (
-    <T
-      className={`${className ?? ''} e-txt`}
-      contentEditable
-      suppressContentEditableWarning
-      spellCheck={false}
-      data-ph="Wpisz tekst…"
-      data-e={at}
-      onFocus={() => text.includes('*') && setRaw(true)}
-      onBlur={(e) => {
-        const v = e.currentTarget.innerText.replace(/\u00a0/g, ' ').trim()
-        setRaw(false)
-        if (v !== text) save(v)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' || (e.key === 'Enter' && !multiline)) {
-          e.preventDefault()
-          e.currentTarget.blur()
-        } else if (e.key === 'Enter') {
-          e.preventDefault()
-          document.execCommand('insertLineBreak')
-        }
-      }}
-      onPaste={(e) => {
-        e.preventDefault()
-        document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
-      }}
-    >
-      {raw || multiline ? text : rich(text)}
-    </T>
-  )
+  const r = roleOf(at, className)
+  const style = r === 'title' ? ({ '--n': wordEm(/amb__big/.test(className ?? '') ? text.toUpperCase() : text) } as CSSProperties) : undefined
+  if (ed) {
+    const kind = isT ? ed.kind(at) : 'plain'
+    const heading = /^(h\d|summary|strong)$/.test(T)
+    const block = kind === 'block' && !heading
+    return <ed.Text as={block && (T === 'p' || T === 'span') ? 'div' : T} className={className} style={style} role={r} value={text} kind={kind === 'block' && heading ? 'inline' : kind} nolink={nolink} at={at} save={(v) => ed.set(isT ? `${at}.${l}` : at, v)} />
+  }
+  if (!text) return null
+  if (!isHtml(text)) return <T className={className} style={style} data-r={r}>{rich(text)}</T>
+  const block = hasBlocks(text) && !/^(h\d|summary|strong)$/.test(T)
+  const Tg = block && (T === 'p' || T === 'span') ? 'div' : T
+  return <Tg className={`${className ?? ''}${block ? ' rt' : ''}`.trim() || undefined} style={style} data-r={r} dangerouslySetInnerHTML={{ __html: showHtml(text, l, { inline: !block, nolink }) }} />
 }
 
 /** Jeden wspólny obserwator rozmiaru: zdjęcia z ramką twarzy dostają kadr liczony do faktycznej ramki. */
@@ -180,24 +194,25 @@ export function Im({ at, sizes = '(max-width: 800px) 100vw, 50vw', className, ea
   )
 }
 
-/** Dłuższy tekst: akapity rozdzielone pustą linią. */
+/** Dłuższy tekst: akapity rozdzielone pustą linią albo treść z edytora. */
 export function Paras({ at, className }: { at: string; className?: string }) {
   const l = useLocale()
   const ed = useEdit()
   const v = getIn(S, at)
   const s: string = String((v !== null && typeof v === 'object' ? v[l] : v) ?? '')
-  if (ed) return <E at={at} as="div" className={`${className ?? ''} e-multi`} multiline />
+  if (ed) return <ed.Text as="div" className={className} role="text" value={s} kind="block" at={at} save={(x) => ed.set(`${at}.${l}`, x)} />
+  if (isHtml(s)) return <div className={`rt ${className ?? ''}`.trim()} data-r="text" dangerouslySetInnerHTML={{ __html: showHtml(s, l) }} />
   return (
     <>
       {s
         .split(/\n{2,}/)
-        .filter(Boolean)
+        .filter((x) => x.trim())
         .map((x, i) => {
           const [first, ...rest] = x.split('\n')
           if (first.startsWith('## ') || first.startsWith('### '))
             return (
               <Fragment key={i}>
-                {first.startsWith('### ') ? <h3 className="prose-h3">{first.slice(4)}</h3> : <h2 className="h3 prose-h2">{first.slice(3)}</h2>}
+                {first.startsWith('### ') ? <h3 className="prose-h3">{rich(first.slice(4))}</h3> : <h2 className="h3 prose-h2">{rich(first.slice(3))}</h2>}
                 {rest.length > 0 && <Chunk text={rest.join('\n')} className={className} />}
               </Fragment>
             )

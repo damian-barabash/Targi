@@ -1,6 +1,7 @@
 // Uniwersalny ekran sekcji danych: tabela pozycji + formularz w panelu bocznym, albo jeden formularz.
 import { useState } from 'react'
 import { setIn } from '../../lib/path'
+import { plain } from '../../lib/rt'
 import { COLLECTIONS } from '../schema'
 import { canEdit, mutate, translatePaths, untranslated, useStore } from '../store'
 import { FieldForm } from '../fields'
@@ -153,7 +154,7 @@ export default function CollectionScreen({ id, index }: { id: string; index?: st
                       const v = c.get(x)
                       return (
                         <td key={c.label} className={ci === (def.cols![0].img ? 1 : 0) ? 'strong' : ''}>
-                          {c.img ? v ? <img className="tbl__img" src={thumb(String(v))} alt="" loading="lazy" /> : <span className="tbl__img tbl__img--none" /> : typeof v === 'boolean' ? <Badge tone={v ? 'green' : 'gray'}>{v ? 'Tak' : 'Nie'}</Badge> : v}
+                          {c.img ? v ? <img className="tbl__img" src={thumb(String(v))} alt="" loading="lazy" /> : <span className="tbl__img tbl__img--none" /> : typeof v === 'boolean' ? <Badge tone={v ? 'green' : 'gray'}>{v ? 'Tak' : 'Nie'}</Badge> : typeof v === 'string' ? plain(v) : v}
                         </td>
                       )
                     })}
@@ -168,7 +169,7 @@ export default function CollectionScreen({ id, index }: { id: string; index?: st
                             kind="plain"
                             icon="trash"
                             title="Usuń"
-                            onClick={async () => (await ask({ title: `Usunąć „${def.name?.(x) ?? 'pozycję'}”?`, text: 'Zmiana trafi na stronę po zapisaniu i publikacji.', yes: 'Usuń', danger: true })) && write(items.filter((_, j) => j !== i))}
+                            onClick={async () => (await ask({ title: `Usunąć „${plain(def.name?.(x)) || 'pozycję'}”?`, text: 'Zmiana trafi na stronę po zapisaniu i publikacji.', yes: 'Usuń', danger: true })) && write(items.filter((_, j) => j !== i))}
                           />
                         </>
                       )}
@@ -183,7 +184,7 @@ export default function CollectionScreen({ id, index }: { id: string; index?: st
       {open !== null && items[open] && (
         <Modal
           side
-          title={def.name?.(items[open]) || def.title}
+          title={plain(def.name?.(items[open])) || def.title}
           onClose={() => go(`c/${id}`)}
           aside={id === 'posts' ? <SeoAssistant base={`posts.${open}`} /> : undefined}
           footer={
