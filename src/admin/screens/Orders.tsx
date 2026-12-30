@@ -8,6 +8,7 @@ import { go } from '../entry'
 type Order = {
   id: string; number: string; created_at: string; status: string; kind: string; buyer_name: string; buyer_email: string; buyer_phone: string | null
   company: string | null; nip: string | null; total: number; items: { label: string; qty: number; sum: number }[]; locale: string; emailed_at: string | null; note: string | null; contact_id: string | null
+  payment_ref: string | null; promo_code: string | null; discount: number; sandbox: boolean; expires_at: string | null; issued_at: string | null
 }
 type Ticket = { id: string; order_id: string; code: string; type_name: string; valid_dates: string[]; catering: boolean; holder_name: string | null; price: number; status: string; entries: number; last_entry_at: string | null }
 const KIND: Record<string, [string, 'gold' | 'blue' | 'green']> = { sale: ['Sprzedaż online', 'green'], manual: ['Sprzedaż ręczna', 'blue'], invitation: ['Zaproszenie', 'gold'] }
@@ -43,11 +44,12 @@ export default function Orders({ id }: { id?: string }) {
     for (const t of tickets) (m[t.order_id] ??= []).push(t)
     return m
   }, [tickets])
-  const paid = (orders ?? []).filter((o) => o.status === 'paid')
+  const paid = (orders ?? []).filter((o) => o.status === 'paid' && !o.sandbox)
   const soldTickets = tickets.filter((t) => t.status === 'valid' && paid.find((o) => o.id === t.order_id && o.kind !== 'invitation')).length
   const invTickets = tickets.filter((t) => t.status === 'valid' && paid.find((o) => o.id === t.order_id && o.kind === 'invitation')).length
   const revenue = paid.reduce((s, o) => s + Number(o.total), 0)
-  const list = (orders ?? []).filter((o) => (kind === 'all' || o.kind === kind) && (!q || `${o.number} ${o.buyer_name} ${o.buyer_email} ${o.company ?? ''} ${(byOrder[o.id] ?? []).map((t) => t.code).join(' ')}`.toLowerCase().includes(q.toLowerCase())))
+  const done = (orders ?? []).filter((o) => o.status === 'paid')
+  const list = (kind === 'unpaid' ? (orders ?? []).filter((o) => o.status !== 'paid') : done).filter((o) => (kind === 'all' || kind === 'unpaid' || o.kind === kind) && (!q || `${o.number} ${o.buyer_name} ${o.buyer_email} ${o.company ?? ''} ${(byOrder[o.id] ?? []).map((t) => t.code).join(' ')}`.toLowerCase().includes(q.toLowerCase())))
   const open = id ? orders?.find((o) => o.id === id) : null
 
   return (
@@ -70,9 +72,7 @@ export default function Orders({ id }: { id?: string }) {
           </Btn>
         )}
       </PageHead>
-      <p className="notice">
-        <Icon n="info" /> Płatność online na stronie zostanie podłączona po wyborze operatora (Przelewy24 / PayU). Do tego czasu bilety wystawiasz tutaj: sprzedaż na miejscu, przelew albo zaproszenie. Wysyłka e-maila, PDF i QR działają już teraz.
-      </p>
+      {role === 'admin' && <OnlineSales />}
       <div className="stats-a">
         <Stat label="Sprzedane bilety" value={orders ? soldTickets : '—'} icon="ticket" />
         <Stat label="Przychód" value={orders ? zl(revenue) : '—'} icon="chart" />
@@ -80,7 +80,7 @@ export default function Orders({ id }: { id?: string }) {
         <Stat label="Wejścia dziś" value={entries ?? '—'} icon="check" hint="z bramek (skaner)" />
       </div>
       <div className="row row--between row--wrap">
-        <Tabs value={kind} onChange={setKind} items={[{ value: 'all', label: 'Wszystkie', count: orders?.length }, ...Object.entries(KIND).map(([value, [label]]) => ({ value, label, count: orders?.filter((o) => o.kind === value).length }))]} />
+        <Tabs value={kind} onChange={setKind} items={[{ value: 'all', label: 'Wszystkie', count: orders ? done.length : undefined }, ...Object.entries(KIND).map(([value, [label]]) => ({ value, label, count: orders ? done.filter((o) => o.kind === value).length : undefined })), { value: 'unpaid', label: 'Nieopłacone', count: orders ? orders.length - done.length : undefined }]} />
         <label className="search">
           <Icon n="search" s={15} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nr, osoba, e-mail, kod biletu…" />
@@ -117,16 +117,16 @@ export default function Orders({ id }: { id?: string }) {
                         <small className="sub">{o.company ? `${o.company} · ` : ''}{o.buyer_email}</small>
                       </td>
                       <td>
-                        {ts.length} szt.
+                        {ts.length || o.items.filter((x) => x.sum >= 0).reduce((n, x) => n + x.qty, 0)} szt.
                         <small className="sub">{o.items.map((x) => `${x.qty}× ${x.label}`).join(', ')}</small>
                       </td>
                       <td>
-                        <Badge tone={KIND[o.kind]?.[1]}>{KIND[o.kind]?.[0]}</Badge>
+                        <OrderBadge o={o} />
                       </td>
                       <td>{o.kind === 'invitation' ? '—' : zl(o.total)}</td>
                       <td title={fmtDate(o.created_at)}>
                         {ago(o.created_at)}
-                        <small className="sub">{o.emailed_at ? 'e-mail wysłany' : 'bez e-maila'}</small>
+                        <small className="sub">{o.status !== 'paid' ? '' : o.emailed_at ? 'e-mail wysłany' : 'bez e-maila'}</small>
                       </td>
                     </tr>
                   )
@@ -139,6 +139,45 @@ export default function Orders({ id }: { id?: string }) {
       {open && <OrderDrawer o={open} tickets={byOrder[open.id] ?? []} sell={sell} onClose={() => go('orders')} onChange={load} />}
       {issue && <IssueDialog onClose={() => setIssue(false)} onDone={(oid) => (setIssue(false), load().then(() => go(`orders/${oid}`)))} />}
     </>
+  )
+}
+
+function OrderBadge({ o }: { o: Order }) {
+  if (o.sandbox) return <Badge tone="amber">Test</Badge>
+  if (o.status === 'paid') return <Badge tone={KIND[o.kind]?.[1]}>{KIND[o.kind]?.[0]}</Badge>
+  return o.status === 'pending' && o.expires_at && new Date(o.expires_at).getTime() > Date.now() ? <Badge tone="amber">W trakcie płatności</Badge> : <Badge>Nieopłacone</Badge>
+}
+
+/** Włącznik sprzedaży na stronie i stan połączenia z Przelewy24. */
+function OnlineSales() {
+  const [on, setOn] = useState<boolean | null>(null)
+  const [gate, setGate] = useState<{ ok: boolean; error?: string; sandbox: boolean; merchantId: number | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    db.from('app_settings').select('value').eq('key', 'payments').maybeSingle().then(({ data }) => setOn(Boolean((data?.value as any)?.enabled)))
+    fn('tickets', { action: 'p24' }).then(setGate).catch((e) => setGate({ ok: false, error: String(e.message ?? e), sandbox: false, merchantId: null }))
+  }, [])
+  async function flip() {
+    if (!on && !(await ask({ title: 'Włączyć sprzedaż online?', text: 'Kupujący od razu zapłacą prawdziwymi pieniędzmi. Upewnij się, że regulamin i polityka prywatności są opublikowane, a ceny i limity biletów poprawne.', yes: 'Włącz sprzedaż' }))) return
+    setBusy(true)
+    const { error } = await db.from('app_settings').upsert({ key: 'payments', value: { enabled: !on }, updated_at: new Date().toISOString() })
+    setBusy(false)
+    if (error) return fail(error)
+    setOn(!on)
+    toast(on ? 'Sprzedaż online wyłączona' : 'Sprzedaż online włączona')
+  }
+  const live = Boolean(gate?.ok && !gate.sandbox)
+  return (
+    <Card title="Sprzedaż na stronie" aside={on === null || !gate ? undefined : <Badge tone={on && live ? 'green' : gate.sandbox ? 'amber' : 'gray'}>{on && live ? 'Włączona' : gate.sandbox ? 'Tryb testowy' : 'Wyłączona'}</Badge>}>
+      <div className="row row--between row--wrap">
+        <span>
+          {!gate ? 'Sprawdzam połączenie z Przelewy24…' : gate.ok ? `Przelewy24 połączone (konto ${gate.merchantId})${gate.sandbox ? ', piaskownica: bez prawdziwych pieniędzy' : ''}.` : `Przelewy24 nie jest połączone. ${gate.error ?? ''}`}
+        </span>
+        <Btn kind={on ? undefined : 'primary'} busy={busy} disabled={on === null || (!on && !live)} onClick={flip}>
+          {on ? 'Wyłącz sprzedaż' : 'Włącz sprzedaż'}
+        </Btn>
+      </div>
+    </Card>
   )
 }
 
@@ -182,10 +221,12 @@ function OrderDrawer({ o, tickets, sell, onClose, onChange }: { o: Order; ticket
             </a>
           )}
           <span className="grow" />
-          <Btn icon="download" busy={busy === 'pdf'} onClick={pdf}>
-            PDF
-          </Btn>
-          {sell && (
+          {o.status === 'paid' && (
+            <Btn icon="download" busy={busy === 'pdf'} onClick={pdf}>
+              PDF
+            </Btn>
+          )}
+          {sell && o.status === 'paid' && (
             <Btn kind="primary" icon="send" busy={busy === 'mail'} onClick={resend}>
               Wyślij ponownie
             </Btn>
@@ -195,9 +236,9 @@ function OrderDrawer({ o, tickets, sell, onClose, onChange }: { o: Order; ticket
     >
       <div className="lead">
         <div className="row row--wrap">
-          <Badge tone={KIND[o.kind]?.[1]}>{KIND[o.kind]?.[0]}</Badge>
+          <OrderBadge o={o} />
           <span className="muted-t">
-            {fmtDate(o.created_at)} · {o.locale.toUpperCase()} · {o.emailed_at ? `e-mail wysłany ${ago(o.emailed_at)}` : 'e-mail nie został wysłany'}
+            {fmtDate(o.created_at)} · {o.locale.toUpperCase()} · {o.status !== 'paid' ? 'kupujący nie dokończył płatności' : o.emailed_at ? `e-mail wysłany ${ago(o.emailed_at)}` : 'e-mail nie został wysłany'}
           </span>
         </div>
         <dl className="dl">
@@ -224,6 +265,20 @@ function OrderDrawer({ o, tickets, sell, onClose, onChange }: { o: Order; ticket
           )}
           <dt>Kwota</dt>
           <dd>{o.kind === 'invitation' ? 'zaproszenie (0 zł)' : zl(o.total)}</dd>
+          {o.promo_code && (
+            <>
+              <dt>Kod rabatowy</dt>
+              <dd>
+                {o.promo_code} (−{zl(o.discount)})
+              </dd>
+            </>
+          )}
+          {o.payment_ref && (
+            <>
+              <dt>Nr w Przelewy24</dt>
+              <dd className="mono">{o.payment_ref}</dd>
+            </>
+          )}
           {o.note && (
             <>
               <dt>Notatka</dt>
@@ -253,7 +308,7 @@ function OrderDrawer({ o, tickets, sell, onClose, onChange }: { o: Order; ticket
                     icon={t.status === 'valid' ? 'x' : 'undo'}
                     title={t.status === 'valid' ? 'Anuluj bilet' : 'Przywróć bilet'}
                     onClick={async () => {
-                      if (t.status === 'valid' && !(await ask({ title: `Anulować bilet ${t.code}?`, text: 'Skaner nie wpuści gościa z tym kodem. Zwrot pieniędzy (jeśli dotyczy) robisz osobno.', yes: 'Anuluj bilet', danger: true }))) return
+                      if (t.status === 'valid' && !(await ask({ title: `Anulować bilet ${t.code}?`, text: 'Skaner nie wpuści gościa z tym kodem. Zwrot pieniędzy (jeśli dotyczy) robisz osobno w panelu Przelewy24.', yes: 'Anuluj bilet', danger: true }))) return
                       try {
                         await rpc('ticket_set_status', { p_id: t.id, p_status: t.status === 'valid' ? 'cancelled' : 'valid' })
                         onChange()

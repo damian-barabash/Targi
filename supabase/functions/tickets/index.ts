@@ -2,6 +2,7 @@
 import { caller, cors, json, service } from '../_shared/auth.ts'
 import { issueOrder, sendTickets } from '../_shared/issue.ts'
 import { FROM, send, staffMail, ticketMail, welcomeMail, type MailOrder, type MailTicket } from '../_shared/mail.ts'
+import { p24cfg, p24test } from '../_shared/p24.ts'
 import { ticketsPdf } from '../_shared/pdf.ts'
 import { b64, qrPng } from '../_shared/qr.ts'
 import { PANEL_URL, SITE_URL, isoDate, loadSite, tr } from '../_shared/site.ts'
@@ -23,10 +24,19 @@ Deno.serve(async (req) => {
       return json({ order: r.order, tickets: r.tickets, mailed: r.mailed })
     }
 
+    // Stan połączenia z Przelewy24 (bez pokazywania kluczy).
+    if (b.action === 'p24') {
+      if (me.role !== 'admin') return json({ error: 'forbidden' }, 403)
+      const c = p24cfg()
+      const t = c.ready ? await p24test().catch((e) => ({ ok: false, error: String(e.message ?? e) })) : { ok: false, error: 'Brak kluczy CRC i API z panelu Przelewy24.' }
+      return json({ ready: c.ready, sandbox: c.sandbox, merchantId: c.merchantId || null, ...t })
+    }
+
     if (b.action === 'resend' || b.action === 'pdf') {
       if (!(sell || (b.action === 'pdf' && ['reports', 'sales'].includes(me.role)))) return json({ error: 'forbidden' }, 403)
       const { data: o } = await db.from('orders').select('*').eq('id', b.id).single()
       if (!o) return json({ error: 'Nie ma takiego zamówienia.' }, 404)
+      if (o.status !== 'paid') return json({ error: 'To zamówienie nie jest opłacone.' }, 400)
       const { data: ts } = await db.from('tickets').select('code,type_name,valid_dates,catering,holder_name,price').eq('order_id', o.id).eq('status', 'valid').order('created_at')
       const site = await loadSite(db)
       const mo: MailOrder = { number: o.number, kind: o.kind, buyer_name: o.buyer_name, buyer_email: b.to || o.buyer_email, total: Number(o.total), locale: o.locale, items: o.items ?? [] }

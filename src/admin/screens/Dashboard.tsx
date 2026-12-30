@@ -1,6 +1,6 @@
 // Pulpit: najważniejsze liczby, ruch na stronie, zgłoszenia, ostatnia aktywność.
 import { useEffect, useState } from 'react'
-import { ago, rpc } from '../api'
+import { ago, db, rpc } from '../api'
 import { fail, useStore } from '../store'
 import { BarList, Badge, Btn, Card, Icon, PageHead, SERIES, Spinner, Stat, TimeChart, dayRange } from '../ui'
 import { KIND, STATUS } from './Leads'
@@ -134,25 +134,7 @@ export default function Dashboard() {
       </div>
 
       <div className="cards21">
-        <Card title="Sprzedaż biletów" aside={<Badge tone="amber">Po podłączeniu płatności</Badge>}>
-          <div className="sales">
-            {tickets
-              .filter((t) => t.active !== false)
-              .map((t) => (
-                <div key={t.id} className="sales__row">
-                  <span>{t.name.pl}</span>
-                  <span className="sales__bar">
-                    <i style={{ width: '0%' }} />
-                  </span>
-                  <span className="sales__n">0{t.limit ? ` / ${t.limit}` : ''} szt.</span>
-                  <span className="sales__p">0 zł</span>
-                </div>
-              ))}
-          </div>
-          <p className="muted-t">
-            Tu pojawi się liczba sprzedanych biletów i przychód według rodzaju i dnia. Ceny i limity możesz ustawić już teraz w <a href="#/c/tickets">Biletach</a>.
-          </p>
-        </Card>
+        <SalesCard tickets={tickets} />
         <Card title="Ostatnia aktywność" aside={<a href="#/history">Historia →</a>} pad={false}>
           <ul className="mini mini--log">
             {d.recentAudit.map((a, i) => (
@@ -185,5 +167,47 @@ export default function Dashboard() {
         </Btn>
       </div>
     </>
+  )
+}
+
+/** Sprzedane bilety i przychód według rodzaju (bez zaproszeń, anulowanych i testowych). */
+function SalesCard({ tickets }: { tickets: { id: string; name: { pl: string }; limit?: number; active?: boolean }[] }) {
+  const role = useStore((s) => s.me!.role)
+  const allowed = ['admin', 'tickets', 'reports', 'sales'].includes(role)
+  const [rows, setRows] = useState<{ type_id: string; type_name: string; price: number }[] | null>(null)
+  useEffect(() => {
+    db.from('tickets').select('type_id,type_name,price,orders!inner(kind,status,sandbox)').eq('status', 'valid').eq('orders.status', 'paid').eq('orders.sandbox', false).neq('orders.kind', 'invitation').limit(20000)
+      .then(({ data }) => setRows((data ?? []) as any))
+  }, [])
+  const by = new Map<string, { n: number; zl: number; name: string }>()
+  for (const r of rows ?? []) {
+    const x = by.get(r.type_id) ?? { n: 0, zl: 0, name: r.type_name }
+    by.set(r.type_id, { ...x, n: x.n + 1, zl: x.zl + Number(r.price) })
+  }
+  const list = [
+    ...tickets.filter((t) => t.active !== false || by.has(t.id)).map((t) => ({ id: t.id, name: t.name.pl, limit: t.limit, n: by.get(t.id)?.n ?? 0, zl: by.get(t.id)?.zl ?? 0 })),
+    ...[...by].filter(([id]) => !tickets.some((t) => t.id === id)).map(([id, x]) => ({ id, name: x.name, limit: 0, n: x.n, zl: x.zl })),
+  ]
+  const max = Math.max(1, ...list.map((x) => x.n))
+  if (!allowed) return null
+  return (
+    <Card title="Sprzedaż biletów" aside={<a href="#/orders">Zamówienia →</a>}>
+      <div className="sales">
+        {list.map((x) => (
+          <div key={x.id} className="sales__row">
+            <span>{x.name}</span>
+            <span className="sales__bar">
+              <i style={{ width: `${Math.min(100, (100 * x.n) / (x.limit || max))}%` }} />
+            </span>
+            <span className="sales__n">
+              {rows ? x.n : '…'}
+              {x.limit ? ` / ${x.limit}` : ''} szt.
+            </span>
+            <span className="sales__p">{x.zl.toLocaleString('pl-PL')} zł</span>
+          </div>
+        ))}
+      </div>
+      <p className="muted-t">Według cen biletów, przed rabatami z kodów. Kwoty wpłat są w „Sprzedaż biletów”.</p>
+    </Card>
   )
 }

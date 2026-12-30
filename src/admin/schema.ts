@@ -200,7 +200,7 @@ export const BLOCK_DEFS: Record<string, BlockDef> = {
   },
   ticketShop: {
     label: 'Bilety — konfigurator i koszyk', group: 'Targi', icon: 'cart', desc: 'Wybór biletu, dnia, cateringu i koszyk', source: { label: 'Bilety, dni i catering edytujesz w „Bilety”', to: 'c/tickets' },
-    fields: [{ name: 'groupNote', label: 'Dopisek o grupach', type: 't' }, { name: 'payNotice', label: 'Komunikat po kliknięciu „Przejdź do płatności”', type: 'tarea' }],
+    fields: [{ name: 'groupNote', label: 'Dopisek o grupach', type: 't' }, { name: 'payNotice', label: 'Komunikat, gdy sprzedaż online jest wyłączona', type: 'tarea' }],
     make: () => ({ groupNote: TT('Grupa powyżej 10 osób? Napisz na', 'A group of more than 10? E-mail'), payNotice: TT('Płatność online uruchomimy wkrótce.', 'Online payment is coming soon.') }),
   },
   faces: {
@@ -445,7 +445,7 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'price', label: 'Cena (zł)', type: 'num', half: true }, { name: 'days', label: 'Ważność', type: 'select', half: true, options: [{ value: 1, label: '1 dzień (kupujący wybiera dzień)' }, { value: 2, label: 'Oba dni' }] },
       { name: 'cateringIncluded', label: 'Catering w cenie', type: 'bool', half: true }, { name: 'reentry', label: 'Ponowne wejście tego samego dnia (skaner wpuści drugi raz)', type: 'bool', half: true }, { name: 'featured', label: 'Wyróżniony („Najczęściej wybierany”)', type: 'bool', half: true },
       { name: 'perks', label: 'Co zawiera', type: 'list', plainT: true, make: T0 },
-      { name: 'limit', label: 'Limit sztuk (0 = bez limitu)', type: 'num', half: true, help: 'Będzie pilnowany po podłączeniu płatności.' }, { name: 'active', label: 'Widoczny na stronie', type: 'bool', half: true },
+      { name: 'limit', label: 'Limit sztuk (0 = bez limitu)', type: 'num', half: true, help: 'Po wyczerpaniu limitu bilet pokazuje się jako „Wyprzedane”.' }, { name: 'active', label: 'Widoczny na stronie', type: 'bool', half: true },
       { name: 'saleFrom', label: 'Sprzedaż od', type: 'date', half: true }, { name: 'saleTo', label: 'Sprzedaż do', type: 'date', half: true },
       { name: 'id', label: 'Identyfikator (do linków ?t=…)', type: 'str', help: 'Nie zmieniaj po starcie sprzedaży.' },
     ],
@@ -461,7 +461,7 @@ export const COLLECTIONS: Record<string, Collection> = {
     fields: [{ name: 'pricePerDay', label: 'Cena za dzień (zł)', type: 'num', half: true }, { name: 'name', label: 'Nazwa', type: 't', half: true }, { name: 'desc', label: 'Opis', type: 't' }],
   },
   promoCodes: {
-    key: 'promoCodes', title: 'Kody rabatowe', one: 'kod', kind: 'list', desc: 'Kody zaczną działać po podłączeniu płatności. Nie są publikowane na stronie.', name: (x) => x.code,
+    key: 'promoCodes', title: 'Kody rabatowe', one: 'kod', kind: 'list', desc: 'Działają w koszyku od razu po zapisaniu. Nie są publikowane na stronie.', name: (x) => x.code,
     cols: [{ label: 'Kod', get: (x) => x.code }, { label: 'Rabat', get: (x) => (x.kind === 'percent' ? `${x.value}%` : zl(x.value)) }, { label: 'Limit użyć', get: (x) => x.limit || '—' }, { label: 'Ważny', get: (x) => (x.from || x.to ? `${x.from ?? '…'} → ${x.to ?? '…'}` : 'zawsze') }, { label: 'Aktywny', get: (x) => x.active !== false, w: '80px' }],
     make: () => ({ code: 'BEAUTY28', kind: 'percent', value: 10, active: true }),
     fields: [
@@ -481,7 +481,7 @@ export const COLLECTIONS: Record<string, Collection> = {
       { name: 'hostBio', label: 'Biogram prowadzącego', type: 'tarea', help: 'Jak u ambasadora: doświadczenie, osiągnięcia, z kim pracował(a). Pusta linia = nowy akapit. Długi tekst zwija się w „Czytaj więcej”.' },
       { name: 'img', label: 'Zdjęcie prowadzącego (pionowe)', type: 'img', help: 'Kadr ustawia się po twarzy. Możesz go poprawić w „Media”: kliknij zdjęcie i wskaż twarz.' },
       { name: 'day', label: 'Dzień', type: 't', half: true }, { name: 'time', label: 'Godziny', type: 'str', half: true, help: 'Puste = „Termin wkrótce”.' },
-      { name: 'price', label: 'Cena (zł)', type: 'num', half: true, help: '0 = „Cena wkrótce”, zapisy jeszcze zamknięte.' }, { name: 'seats', label: 'Liczba miejsc', type: 'num', half: true, help: '0 = „Zapisy wkrótce”.' }, { name: 'left', label: 'Wolnych miejsc', type: 'num', half: true, help: '0 = „Wyprzedane”. Po podłączeniu płatności liczy się samo.' },
+      { name: 'price', label: 'Cena (zł)', type: 'num', half: true, help: '0 = „Cena wkrótce”, zapisy jeszcze zamknięte.' }, { name: 'seats', label: 'Liczba miejsc', type: 'num', half: true, help: '0 = „Zapisy wkrótce”.' }, { name: 'left', label: 'Miejsc do sprzedaży online', type: 'num', half: true, help: 'Sprzedane bilety odejmują się same, nie zmniejszaj tej liczby ręcznie. 0 = „Wyprzedane”.' },
     ],
   },
   stats: {

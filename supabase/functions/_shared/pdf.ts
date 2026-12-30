@@ -88,9 +88,11 @@ export async function ticketsPdf(site: Site, o: MailOrder, tickets: MailTicket[]
     // dane biletu (lewa kolumna)
     const colW = qrX - mm(14) - (M + pad)
     let ly = top - mm(52)
-    for (const line of wrap(t.type_name, f.serif, 26, colW)) {
-      page.drawText(line, { x: M + pad, y: ly, size: 26, font: f.serif, color: C.ink })
-      ly -= 30
+    // długie nazwy (masterclass) dostają mniejsze pismo, żeby dane pod spodem zmieściły się na bilecie
+    const size = [26, 21, 17, 14, 12].find((z) => wrap(t.type_name, f.serif, z, colW).length * z * 1.16 <= 62) ?? 12
+    for (const line of wrap(t.type_name, f.serif, size, colW)) {
+      page.drawText(line, { x: M + pad, y: ly, size, font: f.serif, color: C.ink })
+      ly -= size * 1.16
     }
     ly -= 4
     const rows: [string, string][] = [

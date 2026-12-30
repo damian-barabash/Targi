@@ -7,6 +7,7 @@ import { S } from './content/site'
 import { faceHasPage, faceHref, pageHref, postHref, zoneHref } from './lib/link'
 import PageView from './blocks/PageView'
 import { FacePage, NotFound, PostPage, ZonePage } from './pages/Pages'
+import OrderPage from './pages/OrderPage'
 import TicketPage from './pages/TicketPage'
 
 /**
@@ -62,6 +63,8 @@ const site: RouteRecord[] = LOCALES.map((l) => {
       }),
       // bilet online z kodem QR (link z e-maila i z kodu QR)
       { path: l === 'pl' ? 'bilet' : 'ticket', element: <TicketPage />, handle: { alt: { pl: '/bilet', en: '/en/ticket' }, plain: true } },
+      // powrót z Przelewy24 (link z kluczem zamówienia)
+      { path: l === 'pl' ? 'zamowienie' : 'order', element: <OrderPage />, handle: { alt: { pl: '/zamowienie', en: '/en/order' }, plain: true } },
       // 404: '404' generuje plik (kopiowany do dist/404.html dla GitHub Pages), '*' łapie resztę w przeglądarce
       ...(l === 'pl' ? [{ path: '404', element: <NotFound />, handle: { alt: { pl: '/', en: '/en' }, plain: true } }] : []),
       { path: '*', element: <NotFound />, handle: { alt: { pl: '/', en: '/en' }, plain: true } },

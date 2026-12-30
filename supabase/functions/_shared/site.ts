@@ -2,10 +2,12 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2.118.0'
 
 export type T = { pl: string; en: string }
-export type TicketType = { id: string; name: T; price: number; days: 1 | 2; cateringIncluded?: boolean; reentry?: boolean; active?: boolean; note?: T }
+export type TicketType = { id: string; name: T; price: number; days: 1 | 2; cateringIncluded?: boolean; reentry?: boolean; active?: boolean; note?: T; limit?: number; saleFrom?: string; saleTo?: string }
+export type Masterclass = { id: string; title: T; host?: string; day: T; time: string; price: number; seats: number; left: number }
+export type PromoCode = { code: string; kind: 'percent' | 'amount'; value: number; limit?: number; from?: string; to?: string; active?: boolean }
 export type TicketDay = { id: string; label: T; date: string }
 export type EventData = { brand: string; edition: string; dates: T; datesShort: string; hours: string; venue: string; address: string; city: T; organizer: string; startsAt: string }
-export type Site = { editionId: string | null; event: EventData; tickets: TicketType[]; ticketDays: TicketDay[]; catering: { pricePerDay: number; name: T } }
+export type Site = { editionId: string | null; event: EventData; tickets: TicketType[]; ticketDays: TicketDay[]; catering: { pricePerDay: number; name: T }; masterclasses: Masterclass[] }
 export type Notify = { ticket: string[]; lead: string[]; newsletter: string[]; welcome: boolean; replyTo: string }
 
 export const SITE_URL = (Deno.env.get('SITE_URL') ?? 'https://ohtargi.pl').replace(/\/$/, '')
@@ -19,7 +21,7 @@ const DEF_EVENT: EventData = {
 
 export async function loadSite(db: SupabaseClient): Promise<Site> {
   const { data: ed } = await db.from('editions').select('id').eq('is_current', true).maybeSingle()
-  const keys = ['event', 'tickets', 'ticketDays', 'catering']
+  const keys = ['event', 'tickets', 'ticketDays', 'catering', 'masterclasses']
   const { data } = ed ? await db.from('content').select('key,data').eq('scope', ed.id).in('key', keys) : { data: [] as { key: string; data: unknown }[] }
   const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.data])) as Record<string, any>
   return {
@@ -28,7 +30,17 @@ export async function loadSite(db: SupabaseClient): Promise<Site> {
     tickets: m.tickets ?? [],
     ticketDays: m.ticketDays ?? [],
     catering: m.catering ?? { pricePerDay: 0, name: { pl: 'Catering', en: 'Catering' } },
+    masterclasses: m.masterclasses ?? [],
   }
+}
+
+/** Sprzedaż na stronie: ceny i rodzaje z OPUBLIKOWANEJ wersji (to, co widzi kupujący), nie z wersji roboczej. */
+export async function loadSale(db: SupabaseClient): Promise<Site> {
+  const { data: ed } = await db.from('editions').select('id').eq('is_current', true).maybeSingle()
+  const { data: m, error } = await db.from('snapshots').select('event:data->event,tickets:data->tickets,ticketDays:data->ticketDays,catering:data->catering,masterclasses:data->masterclasses').order('id', { ascending: false }).limit(1).single()
+  if (error) throw error
+  const x = m as Record<string, any>
+  return { editionId: ed?.id ?? null, event: { ...DEF_EVENT, ...(x.event ?? {}) }, tickets: x.tickets ?? [], ticketDays: x.ticketDays ?? [], catering: x.catering ?? { pricePerDay: 0, name: { pl: 'Catering', en: 'Catering' } }, masterclasses: x.masterclasses ?? [] }
 }
 
 export async function loadNotify(db: SupabaseClient): Promise<Notify> {

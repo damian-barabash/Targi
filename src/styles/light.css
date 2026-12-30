@@ -1292,3 +1292,13 @@
     width: 56px;
   }
 }
+
+/* ---------- koszyk: dane kupującego i kod rabatowy (Przelewy24) ---------- */
+.opt:disabled { opacity: 0.5; cursor: not-allowed; }
+.sum__promo { display: flex; align-items: flex-end; gap: 10px; }
+.sum__promo .field { flex: 1; min-width: 0; }
+.sum__apply { min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sum__disc { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 0; font-size: 14px; }
+.sum__form { display: grid; gap: 14px; }
+.sum__form .check a { text-decoration: underline; text-underline-offset: 2px; }
+.sum__form .sum__pay { margin-top: 4px; }

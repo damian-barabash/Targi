@@ -10,7 +10,8 @@ export default defineConfig({
   ssgOptions: {
     entry: 'src/main.tsx',
     dirStyle: 'nested',
-    script: 'async',
+    // defer: przy async i skryptach z pamięci podręcznej React startował przed końcem HTML-a (błąd strony, React #418)
+    script: 'defer',
     formatting: 'none',
     beastiesOptions: { preload: 'swap', reduceInlineStyles: false },
   },

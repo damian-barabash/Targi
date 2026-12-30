@@ -1,5 +1,6 @@
 // Bloki, z których składają się strony. Każdy blok czyta swoje pola spod ścieżki `at`
 // (np. "pages.0.blocks.3.props") — ta sama ścieżka służy do edycji „na miejscu” w panelu.
+import { mcLeft, useAvailability } from '../lib/shop'
 import { useEffect, useId, useState, type ComponentType, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { t, ui, type Locale } from '../i18n'
@@ -572,14 +573,15 @@ function Zones({ at, p }: BP) {
 
 export function SeatsBar({ m }: { m: Masterclass }) {
   const l = useLocale()
+  const left = mcLeft(m, useAvailability())
   if (!m.seats) return null
-  const pct = m.seats ? Math.round(((m.seats - m.left) / m.seats) * 100) : 100
+  const pct = Math.round(((m.seats - left) / m.seats) * 100)
   return (
-    <div className={`seats ${m.left === 0 ? 'seats--out' : m.left <= 5 ? 'seats--low' : ''}`}>
+    <div className={`seats ${left === 0 ? 'seats--out' : left <= 5 ? 'seats--low' : ''}`}>
       <div className="seats__bar">
         <span style={{ width: `${pct}%` }} />
       </div>
-      <span className="seats__txt">{m.left === 0 ? t(ui.soldOut, l) : `${t(ui.seatsLeft, l)}: ${m.left}/${m.seats}`}</span>
+      <span className="seats__txt">{left === 0 ? t(ui.soldOut, l) : `${t(ui.seatsLeft, l)}: ${left}/${m.seats}`}</span>
     </div>
   )
 }
@@ -589,6 +591,7 @@ export const mcOpen = (m: Masterclass) => m.price > 0 && m.seats > 0
 
 /** Karta warsztatu: zdjęcie prowadzącego, termin, opis, prowadzący (z linkiem do jego podstrony), miejsca i cena. */
 export function McCard({ i, onPerson = false }: { i: number; /** karta na podstronie prowadzącego: bez biogramu i linku do niej */ onPerson?: boolean }) {
+  const avail = useAvailability()
   const l = useLocale()
   const ed = useEdit()
   const pl = l === 'pl'
@@ -637,7 +640,7 @@ export function McCard({ i, onPerson = false }: { i: number; /** karta na podstr
           <span className="mc__price">{m.price > 0 ? price(m.price, l) : pl ? 'Cena wkrótce' : 'Price coming soon'}</span>
           {!mcOpen(m) ? (
             <span className="muted">{pl ? 'Zapisy wkrótce' : 'Booking opens soon'}</span>
-          ) : m.left > 0 ? (
+          ) : mcLeft(m, avail) > 0 ? (
             <Btn to={`${pageHref(l, 'tickets')}#kup`} variant="pink">
               {pl ? 'Zapisz się' : 'Book'}
             </Btn>
